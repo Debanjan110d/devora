@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+*.vsix
+.env*
+!.env.example
+*.log
+target/
+.next/
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/

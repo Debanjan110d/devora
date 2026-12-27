@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "apps/web"
+    },
+    "api": {
+      "root": "apps/api-rust",
+      "framework": "axum",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/api/axum" }
+      ]
+    },
+    "ai": {
+      "root": "services/ai-python",
+      "entrypoint": "main:app",
+      "rewrites": [
+        { "source": "/ai/:path(.*)?", "destination": "/:path" }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/ai/(.*)", "destination": { "service": "ai" } },
+    { "source": "/v1/(.*)", "destination": { "service": "api" } },
+    { "source": "/health", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}

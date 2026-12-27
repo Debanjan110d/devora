@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: duopulse
+      POSTGRES_PASSWORD: duopulse_dev_password
+      POSTGRES_DB: duopulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U duopulse -d duopulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./apps/api-rust
+    environment:
+      PORT: 8080
+      DATABASE_URL: postgres://duopulse:duopulse_dev_password@postgres:5432/duopulse
+      AUTH_SECRET: local-docker-dev-secret-change-me-32b
+      ENABLE_DEV_AUTH: "true"
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ai:
+    build:
+      context: ./services/ai-python
+    ports:
+      - "8090:8090"
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+        NEXT_PUBLIC_AI_URL: http://localhost:8090
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_AI_URL: http://localhost:8090
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+      - ai
+
+volumes:
+  pgdata:
