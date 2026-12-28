@@ -1,7 +1,7 @@
 {
   "name": "devora-vscode",
   "displayName": "Devora Coding Streaks",
-  "description": "Privacy-first, activity-first coding consistency tracker, daily coding streaks, and friend accountability for VS Code.",
+  "description": "Privacy-first coding consistency tracker and daily coding streaks for Visual Studio Code.",
   "version": "0.1.0",
   "publisher": "DebanjanDutta",
   "license": "MIT",
@@ -12,9 +12,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Debanjan110d/devora.git"
+    "url": "https://github.com/Debanjan110d/devora"
   },
-  "homepage": "https://devora-ochre-five.vercel.app",
+  "homepage": "https://github.com/Debanjan110d/devora#readme",
   "bugs": {
     "url": "https://github.com/Debanjan110d/devora/issues"
   },
@@ -29,9 +29,7 @@
   "keywords": [
     "productivity",
     "coding-streak",
-    "activity-tracker",
-    "consistency",
-    "privacy"
+    "consistency"
   ],
   "activationEvents": [
     "onStartupFinished"

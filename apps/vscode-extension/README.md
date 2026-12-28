@@ -1,4 +1,4 @@
-# Devora for VS Code
+# Devora for Visual Studio Code
 
 **DEVORA — CODE. GROW. REPEAT.**
 
