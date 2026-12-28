@@ -29,6 +29,7 @@ jobs:
             echo "Tag version ($TAG_VER) does not match package.json version ($PKG_VER)"
             exit 1
           fi
+          echo "EXT_VERSION=$PKG_VER" >> "$GITHUB_ENV"
 
       - name: Run Extension Tests
         working-directory: apps/vscode-extension
@@ -37,13 +38,13 @@ jobs:
       - name: Audit Package Contents & Package VSIX
         working-directory: apps/vscode-extension
         run: |
-          npx --yes @vscode/vsce@latest --version
-          npx --yes @vscode/vsce@latest ls
-          npx --yes @vscode/vsce@latest package --out devora-vscode-${{ github.ref_name }}.vsix
+          npx --yes @vscode/vsce@4.1.1 --version
+          npx --yes @vscode/vsce@4.1.1 ls
+          npx --yes @vscode/vsce@4.1.1 package --out "devora-vscode-${EXT_VERSION}.vsix"
 
       - name: Publish to Visual Studio Marketplace (OIDC Trusted Publishing)
         working-directory: apps/vscode-extension
-        run: npx --yes @vscode/vsce@latest publish --oidc --packagePath devora-vscode-${{ github.ref_name }}.vsix
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath "devora-vscode-${EXT_VERSION}.vsix"
 
       - uses: actions/upload-artifact@v4
         with:

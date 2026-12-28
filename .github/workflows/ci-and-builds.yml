@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -62,11 +62,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Package .vsix
         working-directory: apps/vscode-extension
-        run: npx --yes @vscode/vsce package --out devora-vscode.vsix
+        run: npx --yes @vscode/vsce@4.1.1 package --out devora-vscode.vsix
 
       - uses: actions/upload-artifact@v4
         with:
@@ -82,7 +82,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - uses: actions/setup-java@v4
         with:
@@ -116,7 +116,7 @@ jobs:
   publish-release:
     name: Publish Latest APK & VSIX Release
     runs-on: ubuntu-latest
-    needs: [build-vscode-extension, build-android-apk]
+    needs: [test-all, build-vscode-extension, build-android-apk]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
