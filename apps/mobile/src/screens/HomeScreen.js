@@ -13,7 +13,7 @@ export default function HomeScreen({ user, overview, friends, quests, onJoinQues
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.eyebrow}>TODAY&apos;S CONSISTENCY</Text>
-          <Text style={styles.title}>{user ? `Hi, ${user.displayName}` : 'Duo Pulse'}</Text>
+          <Text style={styles.title}>{user ? `Hi, ${user.displayName}` : 'Devora'}</Text>
         </View>
         <TouchableOpacity style={styles.refreshBtn} onPress={onRefresh}>
           <Text style={styles.refreshText}>Refresh</Text>

@@ -60,8 +60,8 @@ function createMockVscode() {
       }
     },
     workspace: {
-      workspaceFolders: [{ name: 'duo-pulse', uri: { fsPath: 'D:\\projects\\duo-pulse' } }],
-      getWorkspaceFolder: () => ({ name: 'duo-pulse', uri: { fsPath: 'D:\\projects\\duo-pulse' } }),
+      workspaceFolders: [{ name: 'devora', uri: { fsPath: 'D:\\projects\\devora' } }],
+      getWorkspaceFolder: () => ({ name: 'devora', uri: { fsPath: 'D:\\projects\\devora' } }),
       onDidChangeTextDocument: (cb) => {
         listeners.textChange.push(cb);
         return { dispose() {} };
@@ -128,7 +128,7 @@ test('ActivityMonitor never calls document.getText(), respects pause/sensitive f
     // 1. Sensitive .env file edit must be dropped
     for (const cb of listeners.textChange) {
       cb({
-        document: createPoisonedDoc('D:\\projects\\duo-pulse\\.env', 'dotenv'),
+        document: createPoisonedDoc('D:\\projects\\devora\\.env', 'dotenv'),
         contentChanges: [{ text: 'API_KEY=12345', rangeLength: 0 }]
       });
     }
@@ -139,7 +139,7 @@ test('ActivityMonitor never calls document.getText(), respects pause/sensitive f
     for (const cb of listeners.selection) {
       cb({
         textEditor: {
-          document: createPoisonedDoc('D:\\projects\\duo-pulse\\src\\app.js', 'javascript')
+          document: createPoisonedDoc('D:\\projects\\devora\\src\\app.js', 'javascript')
         }
       });
     }
@@ -152,7 +152,7 @@ test('ActivityMonitor never calls document.getText(), respects pause/sensitive f
     statusBar.setPaused(true);
     for (const cb of listeners.textChange) {
       cb({
-        document: createPoisonedDoc('D:\\projects\\duo-pulse\\src\\app.js', 'javascript'),
+        document: createPoisonedDoc('D:\\projects\\devora\\src\\app.js', 'javascript'),
         contentChanges: [{ text: 'ignored', rangeLength: 0 }]
       });
     }
@@ -166,7 +166,7 @@ test('ActivityMonitor never calls document.getText(), respects pause/sensitive f
     for (let i = 0; i < 5; i += 1) {
       for (const cb of listeners.textChange) {
         cb({
-          document: createPoisonedDoc('D:\\projects\\duo-pulse\\src\\app.js', 'javascript'),
+          document: createPoisonedDoc('D:\\projects\\devora\\src\\app.js', 'javascript'),
           contentChanges: [{ text: 'let a = 1;', rangeLength: 0 }]
         });
       }

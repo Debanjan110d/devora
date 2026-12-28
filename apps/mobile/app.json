@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "Duo Pulse",
-    "slug": "duopulse-mobile",
+    "name": "Devora",
+    "slug": "devora-mobile",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "scheme": "duopulse",
+    "scheme": "devora",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "dev.duopulse.mobile"
+      "bundleIdentifier": "dev.devora.mobile"
     },
     "android": {
-      "package": "dev.duopulse.mobile",
+      "package": "dev.devora.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#0B0F14"
       }

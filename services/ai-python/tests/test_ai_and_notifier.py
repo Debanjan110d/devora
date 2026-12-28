@@ -1,9 +1,9 @@
 from fastapi.testclient import TestClient
 
-from duopulse_ai.main import app
-from duopulse_ai.notifier import UserNotificationCandidate, coalesce_notifications, is_in_quiet_hours
-from duopulse_ai.practice_engine import PracticeSubmissionItem, grade_submission
-from duopulse_ai.topics import recommend_topics
+from devora_ai.main import app
+from devora_ai.notifier import UserNotificationCandidate, coalesce_notifications, is_in_quiet_hours
+from devora_ai.practice_engine import PracticeSubmissionItem, grade_submission
+from devora_ai.topics import recommend_topics
 
 client = TestClient(app)
 

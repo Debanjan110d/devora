@@ -1,16 +1,16 @@
 use std::env;
 use std::path::PathBuf;
 
-use duopulse_cli::{sanitize_and_build_event, OfflineQueue};
+use devora_cli::{sanitize_and_build_event, OfflineQueue};
 
 fn arg_val(args: &[String], flag: &str) -> Option<String> {
     args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
 }
 
 fn default_data_dir() -> PathBuf {
-    env::var("DUOPULSE_DATA_DIR")
+    env::var("DEVORA_DATA_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| env::temp_dir().join("duopulse-cli"))
+        .unwrap_or_else(|_| env::temp_dir().join("devora-cli"))
 }
 
 fn main() {
@@ -23,7 +23,7 @@ fn main() {
 
     match cmd {
         "record" => {
-            let salt = env::var("DUOPULSE_LOCAL_SALT").unwrap_or_else(|_| "duopulse-cli-salt".to_string());
+            let salt = env::var("DEVORA_LOCAL_SALT").unwrap_or_else(|_| "devora-cli-salt".to_string());
             let editor = arg_val(&args, "--editor").unwrap_or_else(|| "neovim".to_string());
             let lang = arg_val(&args, "--language").unwrap_or_else(|| "plaintext".to_string());
             let ws = arg_val(&args, "--workspace").unwrap_or_default();
@@ -56,11 +56,11 @@ fn main() {
         }
         "flush" => {
             let api_url = arg_val(&args, "--api-url")
-                .or_else(|| env::var("DUOPULSE_API_URL").ok())
+                .or_else(|| env::var("DEVORA_API_URL").ok())
                 .unwrap_or_else(|| "http://localhost:8080".to_string());
             let token = arg_val(&args, "--token")
-                .or_else(|| env::var("DUOPULSE_API_TOKEN").ok())
-                .expect("Provide --token or DUOPULSE_API_TOKEN");
+                .or_else(|| env::var("DEVORA_API_TOKEN").ok())
+                .expect("Provide --token or DEVORA_API_TOKEN");
 
             match queue.flush(&api_url, &token) {
                 Ok(n) => println!("Synced {n} activity event(s)."),
@@ -71,7 +71,7 @@ fn main() {
             }
         }
         _ => {
-            println!("Usage: duopulse-cli <record|flush> [options]");
+            println!("Usage: devora-cli <record|flush> [options]");
         }
     }
 }

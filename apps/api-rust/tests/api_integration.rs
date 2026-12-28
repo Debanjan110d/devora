@@ -10,10 +10,10 @@ use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use duopulse_api::config::AppConfig;
-use duopulse_api::rate_limit::RateLimiter;
-use duopulse_api::store::memory::MemoryStore;
-use duopulse_api::{build_router, AppState};
+use devora_api::config::AppConfig;
+use devora_api::rate_limit::RateLimiter;
+use devora_api::store::memory::MemoryStore;
+use devora_api::{build_router, AppState};
 
 fn test_app() -> axum::Router {
     let config = AppConfig {

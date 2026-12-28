@@ -130,3 +130,22 @@ pub fn empty_daily_row(local_date: NaiveDate) -> crate::models::DailyActivityRow
         goal_met: false,
     }
 }
+
+/// Builds either the in-memory store or PostgreSQL-backed store from environment configuration.
+pub async fn init_store(config: &crate::config::AppConfig, max_connections: u32) -> DynStore {
+    if config.use_memory_store {
+        tracing::warn!(
+            "USE_MEMORY_STORE enabled (or DATABASE_URL unset). Running with in-memory store."
+        );
+        Arc::new(memory::MemoryStore::new())
+    } else {
+        let db_url = config
+            .database_url
+            .as_deref()
+            .expect("DATABASE_URL required when USE_MEMORY_STORE is false");
+        let pg = postgres::PgStore::connect(db_url, max_connections)
+            .await
+            .expect("Failed to initialize PostgreSQL store");
+        Arc::new(pg)
+    }
+}

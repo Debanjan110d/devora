@@ -1,8 +1,10 @@
 use std::collections::HashSet;
+use std::str::FromStr;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use serde_json::json;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions, PgSslMode};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
@@ -28,7 +30,45 @@ impl PgStore {
         Self { pool }
     }
 
+    /// Connects to PostgreSQL, configuring IPv4 Supavisor transaction-pooler options when detected.
+    pub async fn connect(db_url: &str, max_connections: u32) -> Result<Self, ApiError> {
+        let mut opts = PgConnectOptions::from_str(db_url)
+            .map_err(|e| ApiError::Internal(format!("Invalid DATABASE_URL: {e}")))?;
+
+        let is_supabase = db_url.contains("supabase.co") || db_url.contains("pooler.supabase.com");
+        let is_tx_pooler =
+            opts.get_port() == 6543 || db_url.contains("pooler.supabase.com") || max_connections <= 2;
+
+        if is_tx_pooler {
+            opts = opts.statement_cache_capacity(0);
+        }
+        if is_supabase && !db_url.contains("sslmode=disable") {
+            opts = opts.ssl_mode(PgSslMode::Require);
+        }
+
+        let pool = PgPoolOptions::new()
+            .max_connections(max_connections)
+            .connect_with(opts)
+            .await
+            .map_err(|e| ApiError::Internal(format!("Failed to connect to PostgreSQL: {e}")))?;
+
+        let store = Self::new(pool);
+        store.run_migrations().await?;
+        Ok(store)
+    }
+
     pub async fn run_migrations(&self) -> Result<(), ApiError> {
+        let ready: bool = sqlx::query_scalar(
+            "SELECT to_regclass('public.users') IS NOT NULL AND to_regclass('public.practice_attempts') IS NOT NULL",
+        )
+        .fetch_one(&self.pool)
+        .await
+        .unwrap_or(false);
+
+        if ready {
+            return Ok(());
+        }
+
         sqlx::raw_sql(include_str!("../../migrations/0001_init.sql"))
             .execute(&self.pool)
             .await

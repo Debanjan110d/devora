@@ -69,7 +69,7 @@ test('SyncManager stays idle when opt-in syncEnabled is false, queues offline, a
     assert.equal(sentPayloads.length, 0);
 
     // 2. Opt-in with token -> buckets accumulate & persist offline during 503
-    await sync.setToken('dp_live_test123');
+    await sync.setToken('dv_live_test123');
     sync.recordForSync({
       activityType: 'editing',
       languageId: 'rust',

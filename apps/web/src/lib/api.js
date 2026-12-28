@@ -2,7 +2,7 @@ const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL;
 const RAW_AI_URL = process.env.NEXT_PUBLIC_AI_URL;
 const API_BASE = (RAW_API_URL !== undefined ? RAW_API_URL : 'http://localhost:8080').replace(/\/+$/, '');
 const AI_BASE = (RAW_AI_URL !== undefined ? RAW_AI_URL : 'http://localhost:8090').replace(/\/+$/, '');
-const SESSION_KEY = 'duopulse_session_token';
+const SESSION_KEY = 'devora_session_token';
 
 export function getApiUrl() {
   if (API_BASE) {

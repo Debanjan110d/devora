@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { formatLocalDate } = require('./streakManager');
 
-const API_TOKEN_SECRET_KEY = 'duopulse.apiToken';
+const API_TOKEN_SECRET_KEY = 'devora.apiToken';
 const MAX_QUEUE_SIZE = 2000;
 const MAX_BATCH_SIZE = 50;
 

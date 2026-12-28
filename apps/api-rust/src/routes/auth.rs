@@ -120,7 +120,7 @@ pub async fn github_callback(
 
     let gh_user: GithubUserResp = http
         .get("https://api.github.com/user")
-        .header("User-Agent", "duopulse-api")
+        .header("User-Agent", "devora-api")
         .bearer_auth(&access_token)
         .send()
         .await

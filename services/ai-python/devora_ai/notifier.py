@@ -104,7 +104,7 @@ def coalesce_notifications(candidates: List[UserNotificationCandidate]) -> List[
                 messages.append(
                     CoalescedPushMessage(
                         to=tok,
-                        title="Friend activity on Duo Pulse",
+                        title="Friend activity on Devora",
                         body=body,
                         category="friend_digest",
                         data={"screen": "Social", "userId": c.user_id},

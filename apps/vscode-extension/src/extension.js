@@ -15,10 +15,10 @@ const FLUSH_INTERVAL_MS = 60 * 1000;
 const SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
 /**
- * Reads Duo Pulse extension configuration from VS Code settings.
+ * Reads Devora extension configuration from VS Code settings.
  */
 function readExtensionConfig() {
-  const cfg = vscode.workspace.getConfiguration('duopulse');
+  const cfg = vscode.workspace.getConfiguration('devora');
   return {
     privacyMode: cfg.get('privacyMode', 'strict'),
     ignorePatterns: cfg.get('ignorePatterns', []),
@@ -133,7 +133,7 @@ async function activate(context) {
     }
   };
 
-  // Handle vscode://duopulse.duopulse-vscode/auth?token=dp_live_...&apiUrl=...
+  // Handle vscode://devora.devora-vscode/auth?token=dv_live_...&apiUrl=...
   const uriHandler = vscode.window.registerUriHandler({
     async handleUri(uri) {
       if (uri.path !== '/auth') {
@@ -142,18 +142,18 @@ async function activate(context) {
       const params = new URLSearchParams(uri.query);
       const token = params.get('token');
       const apiUrl = params.get('apiUrl');
-      if (!token || !token.startsWith('dp_live_')) {
-        vscode.window.showErrorMessage('Duo Pulse: Invalid pairing callback token.');
+      if (!token || !token.startsWith('dv_live_')) {
+        vscode.window.showErrorMessage('Devora: Invalid pairing callback token.');
         return;
       }
       if (apiUrl) {
-        await vscode.workspace.getConfiguration('duopulse').update('apiUrl', apiUrl, true);
+        await vscode.workspace.getConfiguration('devora').update('apiUrl', apiUrl, true);
         syncManager.updateConfig({ apiUrl });
       }
       await syncManager.setToken(token);
-      await vscode.workspace.getConfiguration('duopulse').update('syncEnabled', true, true);
+      await vscode.workspace.getConfiguration('devora').update('syncEnabled', true, true);
       await syncManager.flush({ force: true });
-      vscode.window.showInformationMessage('Duo Pulse: VS Code connected via web onboarding!');
+      vscode.window.showInformationMessage('Devora: VS Code connected via web onboarding!');
     }
   });
 
@@ -168,7 +168,7 @@ async function activate(context) {
   });
 
   const configDisposable = vscode.workspace.onDidChangeConfiguration(async (e) => {
-    if (!e.affectsConfiguration('duopulse')) {
+    if (!e.affectsConfiguration('devora')) {
       return;
     }
     const updated = readExtensionConfig();

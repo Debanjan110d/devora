@@ -1,15 +1,15 @@
 [package]
-name = "duopulse-api"
+name = "devora-api"
 version = "0.1.0"
 edition = "2021"
-description = "Duo Pulse central Rust/Axum API for activity-first coding sync, streaks, and social accountability."
+description = "Devora central Rust/Axum API for activity-first coding sync, streaks, and social accountability."
 
 [lib]
-name = "duopulse_api"
+name = "devora_api"
 path = "src/lib.rs"
 
 [[bin]]
-name = "duopulse-api"
+name = "devora-api"
 path = "src/main.rs"
 
 [[bin]]

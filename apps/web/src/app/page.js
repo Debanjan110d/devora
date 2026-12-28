@@ -66,7 +66,7 @@ export default function HomePage() {
             <span className="flex h-7 w-7 items-center justify-center rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-400">
               <Flame className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span>Duo Pulse</span>
+            <span>Devora</span>
           </div>
           <span className="rounded-full border border-[#1F2937] bg-[#11161D] px-3 py-1 text-xs font-medium text-[#9CA3AF]">
             Activity-First · Strict Privacy Default
@@ -83,7 +83,7 @@ export default function HomePage() {
             Build daily coding consistency with friends—without uploading your code.
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-[#9CA3AF]">
-            Duo Pulse tracks meaningful editing activity, modified files, and languages directly in VS Code.
+            Devora tracks meaningful editing activity, modified files, and languages directly in VS Code.
             Leaving an editor open overnight never counts toward your streak. Connect with friends for shared
             Friend Streaks and weekly consistency boards.
           </p>
@@ -216,7 +216,7 @@ export default function HomePage() {
       <footer className="border-t border-[#1F2937] py-6 text-center text-xs text-[#9CA3AF]">
         <span className="inline-flex items-center gap-1.5">
           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-          Duo Pulse never reads or uploads file contents.
+          Devora never reads or uploads file contents.
         </span>
       </footer>
     </main>

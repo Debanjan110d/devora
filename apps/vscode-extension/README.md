@@ -1,4 +1,4 @@
-# Duo Pulse for VS Code
+# Devora for VS Code
 
 Privacy-first, activity-first coding consistency tracker.
 

@@ -1,47 +1,24 @@
 use std::net::SocketAddr;
-use std::sync::Arc;
 use std::time::Duration;
 
-use sqlx::postgres::PgPoolOptions;
 use tracing::{info, warn};
 
-use duopulse_api::config::AppConfig;
-use duopulse_api::rate_limit::RateLimiter;
-use duopulse_api::store::memory::MemoryStore;
-use duopulse_api::store::postgres::PgStore;
-use duopulse_api::store::DynStore;
-use duopulse_api::{build_router, AppState};
+use devora_api::config::AppConfig;
+use devora_api::rate_limit::RateLimiter;
+use devora_api::store::init_store;
+use devora_api::{build_router, AppState};
 
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "duopulse_api=info,tower_http=info".into()),
+                .unwrap_or_else(|_| "devora_api=info,tower_http=info".into()),
         )
         .init();
 
     let config = AppConfig::from_env();
-
-    let store: DynStore = if config.use_memory_store {
-        warn!("USE_MEMORY_STORE enabled (or DATABASE_URL unset). Running with in-memory store.");
-        Arc::new(MemoryStore::new())
-    } else {
-        let db_url = config
-            .database_url
-            .as_deref()
-            .expect("DATABASE_URL required when USE_MEMORY_STORE is false");
-        let pool = PgPoolOptions::new()
-            .max_connections(10)
-            .connect(db_url)
-            .await
-            .expect("Failed to connect to PostgreSQL");
-        let pg = PgStore::new(pool);
-        pg.run_migrations()
-            .await
-            .expect("Failed to apply PostgreSQL migrations");
-        Arc::new(pg)
-    };
+    let store = init_store(&config, 10).await;
 
     // Background 6-hour pruning task: remove raw activity_events older than 30 days
     let prune_store = store.clone();
@@ -68,7 +45,7 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .expect("Failed to bind TCP listener");
-    info!("Duo Pulse Rust API listening on http://{addr}");
+    info!("Devora Rust API listening on http://{addr}");
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())

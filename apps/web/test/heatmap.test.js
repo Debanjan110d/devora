@@ -39,9 +39,9 @@ test('computeLanguageBreakdown calculates edit percentages accurately', () => {
 });
 
 test('buildVsCodeConnectUri encodes token and apiUrl cleanly', () => {
-  const uri = buildVsCodeConnectUri('dp_live_abc', 'http://localhost:8080');
+  const uri = buildVsCodeConnectUri('dv_live_abc', 'http://localhost:8080');
   assert.equal(
     uri,
-    'vscode://duopulse.duopulse-vscode/auth?token=dp_live_abc&apiUrl=http%3A%2F%2Flocalhost%3A8080'
+    'vscode://devora.devora-vscode/auth?token=dv_live_abc&apiUrl=http%3A%2F%2Flocalhost%3A8080'
   );
 });

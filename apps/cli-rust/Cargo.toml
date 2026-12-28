@@ -1,8 +1,8 @@
 [package]
-name = "duopulse-cli"
+name = "devora-cli"
 version = "0.1.0"
 edition = "2021"
-description = "Lightweight CLI for non-VS Code IDEs (Neovim, Zed, JetBrains) to sanitize and sync Duo Pulse activity."
+description = "Lightweight CLI for non-VS Code IDEs (Neovim, Zed, JetBrains) to sanitize and sync Devora activity."
 
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }

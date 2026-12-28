@@ -85,7 +85,7 @@ test('standard mode populates pseudonymous fileHash', () => {
   const sanitized = pm.sanitizeDocumentContext({
     scheme: 'file',
     relativePath: 'src/index.js',
-    workspaceName: 'duo-pulse',
+    workspaceName: 'devora',
     languageId: 'javascript'
   });
 

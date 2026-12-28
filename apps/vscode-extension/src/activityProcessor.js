@@ -14,7 +14,7 @@ const DEFAULT_LARGE_PASTE_QUALIFYING_CAP = 30;
 const DEFAULT_SESSION_GAP_MS = 15 * 60 * 1000;
 
 /**
- * Classifies VS Code editor events into the 4 Duo Pulse activity categories
+ * Classifies VS Code editor events into the 4 Devora activity categories
  * and calculates local character delta metrics without reading file contents.
  */
 class ActivityProcessor {

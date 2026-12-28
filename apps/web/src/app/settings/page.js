@@ -110,7 +110,7 @@ export default function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `duopulse-export-${user?.handle || 'me'}.json`;
+      a.download = `devora-export-${user?.handle || 'me'}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

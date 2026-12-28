@@ -1,9 +1,9 @@
 {
-  "name": "duopulse-vscode",
-  "displayName": "Duo Pulse",
+  "name": "devora-vscode",
+  "displayName": "Devora",
   "description": "Privacy-first, activity-first coding consistency tracker and daily streak companion for VS Code.",
   "version": "0.1.0",
-  "publisher": "duopulse",
+  "publisher": "devora",
   "license": "MIT",
   "engines": {
     "vscode": "^1.85.0",
@@ -29,52 +29,52 @@
   "contributes": {
     "commands": [
       {
-        "command": "duopulse.showTodaySummary",
-        "title": "Duo Pulse: Show Today's Summary"
+        "command": "devora.showTodaySummary",
+        "title": "Devora: Show Today's Summary"
       },
       {
-        "command": "duopulse.togglePause",
-        "title": "Duo Pulse: Pause / Resume Activity Tracking"
+        "command": "devora.togglePause",
+        "title": "Devora: Pause / Resume Activity Tracking"
       },
       {
-        "command": "duopulse.exportLocalData",
-        "title": "Duo Pulse: Export Local Activity Data (JSON)"
+        "command": "devora.exportLocalData",
+        "title": "Devora: Export Local Activity Data (JSON)"
       },
       {
-        "command": "duopulse.clearLocalData",
-        "title": "Duo Pulse: Clear All Local Activity Data"
+        "command": "devora.clearLocalData",
+        "title": "Devora: Clear All Local Activity Data"
       },
       {
-        "command": "duopulse.connectAccount",
-        "title": "Duo Pulse: Connect Account (Opt-In Cloud Sync)"
+        "command": "devora.connectAccount",
+        "title": "Devora: Connect Account (Opt-In Cloud Sync)"
       },
       {
-        "command": "duopulse.syncNow",
-        "title": "Duo Pulse: Sync Queued Activity Now"
+        "command": "devora.syncNow",
+        "title": "Devora: Sync Queued Activity Now"
       },
       {
-        "command": "duopulse.disconnectAccount",
-        "title": "Duo Pulse: Disconnect Account & Pause Sync"
+        "command": "devora.disconnectAccount",
+        "title": "Devora: Disconnect Account & Pause Sync"
       },
       {
-        "command": "duopulse.showFriendsStatus",
-        "title": "Duo Pulse: View Friends Coding Progress"
+        "command": "devora.showFriendsStatus",
+        "title": "Devora: View Friends Coding Progress"
       }
     ],
     "configuration": {
-      "title": "Duo Pulse",
+      "title": "Devora",
       "properties": {
-        "duopulse.apiUrl": {
+        "devora.apiUrl": {
           "type": "string",
           "default": "http://localhost:8080",
-          "description": "Duo Pulse backend API base URL (used only when opt-in sync is enabled)."
+          "description": "Devora backend API base URL (used only when opt-in sync is enabled)."
         },
-        "duopulse.syncEnabled": {
+        "devora.syncEnabled": {
           "type": "boolean",
           "default": false,
-          "description": "Opt-in flag controlling whether compact activity summaries are synced to Duo Pulse."
+          "description": "Opt-in flag controlling whether compact activity summaries are synced to Devora."
         },
-        "duopulse.privacyMode": {
+        "devora.privacyMode": {
           "type": "string",
           "enum": [
             "strict",
@@ -83,7 +83,7 @@
           "default": "strict",
           "description": "Controls pseudonymous metadata capture. 'strict' omits file hashes completely and hashes workspace names locally."
         },
-        "duopulse.goalPreset": {
+        "devora.goalPreset": {
           "type": "string",
           "enum": [
             "light",
@@ -94,28 +94,28 @@
           "default": "standard",
           "description": "Daily qualifying coding activity preset. Light (15 edits, 100 chars, 1 file), Standard (30 edits, 250 chars, 1 file), Deep (60 edits, 600 chars, 2 files), or Custom."
         },
-        "duopulse.customGoal.minEdits": {
+        "devora.customGoal.minEdits": {
           "type": "integer",
           "minimum": 5,
           "maximum": 5000,
           "default": 30,
           "description": "Minimum meaningful edit events per day when goalPreset is 'custom'."
         },
-        "duopulse.customGoal.minChars": {
+        "devora.customGoal.minChars": {
           "type": "integer",
           "minimum": 10,
           "maximum": 50000,
           "default": 250,
           "description": "Minimum qualifying modified characters (added + deleted) per day when goalPreset is 'custom'."
         },
-        "duopulse.customGoal.minFiles": {
+        "devora.customGoal.minFiles": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100,
           "default": 1,
           "description": "Minimum unique modified files per day when goalPreset is 'custom'."
         },
-        "duopulse.ignorePatterns": {
+        "devora.ignorePatterns": {
           "type": "array",
           "items": {
             "type": "string"
@@ -123,7 +123,7 @@
           "default": [],
           "description": "Additional path substring or glob patterns to exclude from local activity tracking."
         },
-        "duopulse.timezone": {
+        "devora.timezone": {
           "type": "string",
           "default": "",
           "description": "Optional IANA timezone (e.g. 'Asia/Kolkata'). Leave empty to use system local timezone."

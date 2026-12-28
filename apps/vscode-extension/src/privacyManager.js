@@ -57,7 +57,7 @@ function hmacSha256(salt, value) {
 }
 
 /**
- * Pre-persistence privacy gate for Duo Pulse.
+ * Pre-persistence privacy gate for Devora.
  * Ensures sensitive files, absolute filesystem paths, and file contents
  * never reach statistics, local storage, or future sync queues.
  */

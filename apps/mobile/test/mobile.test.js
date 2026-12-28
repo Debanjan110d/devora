@@ -22,12 +22,12 @@ test('createMobileApiClient attaches Bearer token and handles 204 responses', as
 
   const client = createMobileApiClient({
     baseUrl: 'http://localhost:8080/',
-    getToken: async () => 'dp_sess_abc',
+    getToken: async () => 'dv_sess_abc',
     fetchFn: fakeFetch
   });
 
   const out = await client.registerPushDevice('ExponentPushToken[123]', 'ios');
   assert.equal(out, null);
   assert.equal(calls[0].url, 'http://localhost:8080/v1/devices/push-token');
-  assert.equal(calls[0].opts.headers.Authorization, 'Bearer dp_sess_abc');
+  assert.equal(calls[0].opts.headers.Authorization, 'Bearer dv_sess_abc');
 });

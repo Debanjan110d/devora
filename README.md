@@ -1,4 +1,4 @@
-# Duo Pulse
+# Devora
 
 Privacy-first, activity-first developer coding consistency, social accountability, and contextual coding practice ecosystem.
 
@@ -6,7 +6,7 @@ Privacy-first, activity-first developer coding consistency, social accountabilit
 
 - `apps/vscode-extension` — JavaScript VS Code extension (offline-first local tracking + opt-in cloud sync).
 - `apps/api-rust` — Rust (`Axum` + `SQLx`) REST API (activity sync, rollups, streaks, friends, leaderboards, quests, push device prefs, practice attempts).
-- `apps/cli-rust` & `integrations/neovim` — Rust CLI (`duopulse-cli`) and Neovim Lua plugin using the `/v1/activity/sync` contract.
+- `apps/cli-rust` & `integrations/neovim` — Rust CLI (`devora-cli`) and Neovim Lua plugin using the `/v1/activity/sync` contract.
 - `apps/web` — JavaScript (`Next.js` + `React` + `Tailwind CSS`) web dashboard, heatmap, profiles, friends, quests, leaderboards, and practice UI.
 - `apps/mobile` — JavaScript (`React Native` / `Expo`) mobile companion with push registration and Quiet Hours preferences.
 - `services/ai-python` — Python (`FastAPI` + `Pydantic` + `httpx`) contextual practice drill engine & Expo Push notification coalescer.

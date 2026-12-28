@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Manages the concise Duo Pulse status bar item in VS Code.
+ * Manages the concise Devora status bar item in VS Code.
  */
 class StatusBarController {
   /**
@@ -13,7 +13,7 @@ class StatusBarController {
       this.vscode.StatusBarAlignment.Right,
       100
     );
-    this.item.command = 'duopulse.showTodaySummary';
+    this.item.command = 'devora.showTodaySummary';
     this.paused = false;
     this.lastSnapshot = null;
     this.item.show();
@@ -37,14 +37,14 @@ class StatusBarController {
 
   render() {
     if (this.paused) {
-      this.item.text = '$(debug-pause) Duo Pulse: Paused';
-      this.item.tooltip = 'Duo Pulse tracking is paused. Click to view summary or resume.';
+      this.item.text = '$(debug-pause) Devora: Paused';
+      this.item.tooltip = 'Devora tracking is paused. Click to view summary or resume.';
       return;
     }
 
     if (!this.lastSnapshot) {
-      this.item.text = '$(pulse) Duo Pulse';
-      this.item.tooltip = 'Duo Pulse is tracking coding activity locally.';
+      this.item.text = '$(pulse) Devora';
+      this.item.tooltip = 'Devora is tracking coding activity locally.';
       return;
     }
 
@@ -60,7 +60,7 @@ class StatusBarController {
       .join('\n');
 
     const lines = [
-      `**Duo Pulse — Today (${this.lastSnapshot.localDate})**`,
+      `**Devora — Today (${this.lastSnapshot.localDate})**`,
       `Goal: ${goal.goalMet ? 'Completed' : `${Math.round(goal.progressRatio * 100)}%`} (${summary.editEventCount}/${goal.threshold.minEdits} edits, ${summary.qualifyingCharacters}/${goal.threshold.minChars} chars, ${summary.filesModified}/${goal.threshold.minFiles} files)`,
       `Chars: +${summary.charactersAdded} added / -${summary.charactersDeleted} deleted · Saves: ${summary.saveEventCount}`,
       `Streak: ${streak.currentStreak} day(s) (Best: ${streak.longestStreak})`

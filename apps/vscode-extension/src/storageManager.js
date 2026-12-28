@@ -4,10 +4,10 @@ const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-const SALT_SECRET_KEY = 'duopulse.localSalt';
+const SALT_SECRET_KEY = 'devora.localSalt';
 
 /**
- * Persists local Duo Pulse daily statistics, streak state, and secret salt.
+ * Persists local Devora daily statistics, streak state, and secret salt.
  * Uses VS Code globalStorageUri for non-sensitive JSON summaries and
  * SecretStorage for the local HMAC salt (and future Stage 2 API tokens).
  */
@@ -179,7 +179,7 @@ class StorageManager {
   }
 
   /**
-   * Exports all local Duo Pulse data for user inspection/portability.
+   * Exports all local Devora data for user inspection/portability.
    */
   async exportAllData() {
     await this.writeQueue;

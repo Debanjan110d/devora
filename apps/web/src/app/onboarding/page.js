@@ -153,7 +153,7 @@ export default function OnboardingPage() {
             </div>
             <p className="text-sm text-[#9CA3AF]">
               Click the pairing link below to store your scoped IDE token in VS Code SecretStorage, or copy the token
-              and run <code className="text-white">Duo Pulse: Connect Account</code> in the Command Palette.
+              and run <code className="text-white">Devora: Connect Account</code> in the Command Palette.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <a

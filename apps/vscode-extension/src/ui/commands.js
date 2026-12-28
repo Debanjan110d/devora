@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Registers all Duo Pulse VS Code commands.
+ * Registers all Devora VS Code commands.
  * @param {object} deps
  * @param {typeof import('vscode')} deps.vscodeApi
  * @param {import('../statisticsManager').StatisticsManager} deps.statisticsManager
@@ -13,7 +13,7 @@
  * @returns {import('vscode').Disposable[]}
  */
 function registerCommands({ vscodeApi, statisticsManager, storageManager, privacyManager, syncManager, isPaused, setPaused }) {
-  const showSummaryCmd = vscodeApi.commands.registerCommand('duopulse.showTodaySummary', async () => {
+  const showSummaryCmd = vscodeApi.commands.registerCommand('devora.showTodaySummary', async () => {
     const snap = statisticsManager.getSnapshot();
     const { summary, goal, streak } = snap;
     const paused = isPaused();
@@ -63,36 +63,36 @@ function registerCommands({ vscodeApi, statisticsManager, storageManager, privac
     );
 
     const picked = await vscodeApi.window.showQuickPick(items, {
-      title: `Duo Pulse — ${snap.localDate} (${syncManager?.syncEnabled ? 'Opt-In Sync Active' : 'Local Offline Mode'})`,
+      title: `Devora — ${snap.localDate} (${syncManager?.syncEnabled ? 'Opt-In Sync Active' : 'Local Offline Mode'})`,
       placeHolder: 'Inspect today’s coding activity or manage tracking'
     });
 
     if (picked?.action === 'togglePause') {
-      await vscodeApi.commands.executeCommand('duopulse.togglePause');
+      await vscodeApi.commands.executeCommand('devora.togglePause');
     } else if (picked?.action === 'syncNow') {
-      await vscodeApi.commands.executeCommand('duopulse.syncNow');
+      await vscodeApi.commands.executeCommand('devora.syncNow');
     } else if (picked?.action === 'connect') {
-      await vscodeApi.commands.executeCommand('duopulse.connectAccount');
+      await vscodeApi.commands.executeCommand('devora.connectAccount');
     } else if (picked?.action === 'friends') {
-      await vscodeApi.commands.executeCommand('duopulse.showFriendsStatus');
+      await vscodeApi.commands.executeCommand('devora.showFriendsStatus');
     } else if (picked?.action === 'export') {
-      await vscodeApi.commands.executeCommand('duopulse.exportLocalData');
+      await vscodeApi.commands.executeCommand('devora.exportLocalData');
     } else if (picked?.action === 'clear') {
-      await vscodeApi.commands.executeCommand('duopulse.clearLocalData');
+      await vscodeApi.commands.executeCommand('devora.clearLocalData');
     }
   });
 
-  const togglePauseCmd = vscodeApi.commands.registerCommand('duopulse.togglePause', async () => {
+  const togglePauseCmd = vscodeApi.commands.registerCommand('devora.togglePause', async () => {
     const nextPaused = !isPaused();
     await setPaused(nextPaused);
     vscodeApi.window.showInformationMessage(
       nextPaused
-        ? 'Duo Pulse: Activity tracking paused.'
-        : 'Duo Pulse: Activity tracking resumed.'
+        ? 'Devora: Activity tracking paused.'
+        : 'Devora: Activity tracking resumed.'
     );
   });
 
-  const exportCmd = vscodeApi.commands.registerCommand('duopulse.exportLocalData', async () => {
+  const exportCmd = vscodeApi.commands.registerCommand('devora.exportLocalData', async () => {
     await statisticsManager.flush();
     const payload = await storageManager.exportAllData();
     const doc = await vscodeApi.workspace.openTextDocument({
@@ -102,9 +102,9 @@ function registerCommands({ vscodeApi, statisticsManager, storageManager, privac
     await vscodeApi.window.showTextDocument(doc);
   });
 
-  const clearCmd = vscodeApi.commands.registerCommand('duopulse.clearLocalData', async () => {
+  const clearCmd = vscodeApi.commands.registerCommand('devora.clearLocalData', async () => {
     const confirmation = await vscodeApi.window.showWarningMessage(
-      'Delete all locally stored Duo Pulse activity summaries and streak history? This cannot be undone.',
+      'Delete all locally stored Devora activity summaries and streak history? This cannot be undone.',
       { modal: true },
       'Delete Local Data'
     );
@@ -120,72 +120,72 @@ function registerCommands({ vscodeApi, statisticsManager, storageManager, privac
       privacyManager.updateConfig({ localSalt: nextSalt });
     }
     statisticsManager.resetInMemory();
-    vscodeApi.window.showInformationMessage('Duo Pulse: All local activity data cleared.');
+    vscodeApi.window.showInformationMessage('Devora: All local activity data cleared.');
   });
 
-  const connectCmd = vscodeApi.commands.registerCommand('duopulse.connectAccount', async () => {
+  const connectCmd = vscodeApi.commands.registerCommand('devora.connectAccount', async () => {
     if (!syncManager) {
       return;
     }
     const token = await vscodeApi.window.showInputBox({
-      title: 'Duo Pulse — Opt-In Cloud Sync',
-      prompt: 'Paste your Duo Pulse IDE token (dp_live_...) from the web dashboard Onboarding/Settings page, or cancel to open the web dashboard.',
+      title: 'Devora — Opt-In Cloud Sync',
+      prompt: 'Paste your Devora IDE token (dv_live_...) from the web dashboard Onboarding/Settings page, or cancel to open the web dashboard.',
       password: true,
-      placeHolder: 'dp_live_...'
+      placeHolder: 'dv_live_...'
     });
     if (!token) {
       return;
     }
-    if (!token.trim().startsWith('dp_live_')) {
-      vscodeApi.window.showErrorMessage('Invalid Duo Pulse token format (expected dp_live_...).');
+    if (!token.trim().startsWith('dv_live_')) {
+      vscodeApi.window.showErrorMessage('Invalid Devora token format (expected dv_live_...).');
       return;
     }
     await syncManager.setToken(token.trim());
-    const cfg = vscodeApi.workspace.getConfiguration('duopulse');
+    const cfg = vscodeApi.workspace.getConfiguration('devora');
     await cfg.update('syncEnabled', true, true);
     const result = await syncManager.flush({ force: true });
     vscodeApi.window.showInformationMessage(
       result.authError
-        ? 'Duo Pulse: Token rejected by server. Please check your token in Settings.'
-        : 'Duo Pulse: Account connected! Opt-in sync is now active.'
+        ? 'Devora: Token rejected by server. Please check your token in Settings.'
+        : 'Devora: Account connected! Opt-in sync is now active.'
     );
   });
 
-  const syncNowCmd = vscodeApi.commands.registerCommand('duopulse.syncNow', async () => {
+  const syncNowCmd = vscodeApi.commands.registerCommand('devora.syncNow', async () => {
     if (!syncManager || !syncManager.syncEnabled) {
-      vscodeApi.window.showInformationMessage('Duo Pulse: Cloud sync is disabled. Connect your account to enable opt-in sync.');
+      vscodeApi.window.showInformationMessage('Devora: Cloud sync is disabled. Connect your account to enable opt-in sync.');
       return;
     }
     const result = await syncManager.flush({ force: true });
     if (result.authError) {
-      vscodeApi.window.showWarningMessage('Duo Pulse: Session/token unauthorized. Please reconnect your account.');
+      vscodeApi.window.showWarningMessage('Devora: Session/token unauthorized. Please reconnect your account.');
     } else {
       vscodeApi.window.showInformationMessage(
-        `Duo Pulse: Synced ${result.synced} activity summary batch(es). Remaining queued: ${result.remaining ?? 0}.`
+        `Devora: Synced ${result.synced} activity summary batch(es). Remaining queued: ${result.remaining ?? 0}.`
       );
     }
   });
 
-  const disconnectCmd = vscodeApi.commands.registerCommand('duopulse.disconnectAccount', async () => {
+  const disconnectCmd = vscodeApi.commands.registerCommand('devora.disconnectAccount', async () => {
     if (!syncManager) {
       return;
     }
     await syncManager.clearToken();
-    const cfg = vscodeApi.workspace.getConfiguration('duopulse');
+    const cfg = vscodeApi.workspace.getConfiguration('devora');
     await cfg.update('syncEnabled', false, true);
-    vscodeApi.window.showInformationMessage('Duo Pulse: Account disconnected. Tracking remains local-only.');
+    vscodeApi.window.showInformationMessage('Devora: Account disconnected. Tracking remains local-only.');
   });
 
-  const friendsCmd = vscodeApi.commands.registerCommand('duopulse.showFriendsStatus', async () => {
+  const friendsCmd = vscodeApi.commands.registerCommand('devora.showFriendsStatus', async () => {
     if (!syncManager || !(await syncManager.isConnected())) {
-      vscodeApi.window.showInformationMessage('Connect your Duo Pulse account first to view friend activity.');
+      vscodeApi.window.showInformationMessage('Connect your Devora account first to view friend activity.');
       return;
     }
     try {
       const friends = await syncManager.fetchFriends();
       const accepted = friends.filter((f) => f.status === 'accepted');
       if (accepted.length === 0) {
-        vscodeApi.window.showInformationMessage('No accepted friends yet. Add friends on the Duo Pulse web dashboard!');
+        vscodeApi.window.showInformationMessage('No accepted friends yet. Add friends on the Devora web dashboard!');
         return;
       }
       const items = accepted.map((f) => ({
@@ -193,11 +193,11 @@ function registerCommands({ vscodeApi, statisticsManager, storageManager, privac
         description: `${f.editsToday} edits today · ${f.currentStreak}d streak · Friend Streak: ${f.friendStreak}d`
       }));
       await vscodeApi.window.showQuickPick(items, {
-        title: 'Duo Pulse — Friends Today',
+        title: 'Devora — Friends Today',
         placeHolder: 'Friend streaks & today coding progress'
       });
     } catch (err) {
-      vscodeApi.window.showWarningMessage(`Duo Pulse: Unable to load friends (${err.message}).`);
+      vscodeApi.window.showWarningMessage(`Devora: Unable to load friends (${err.message}).`);
     }
   });
 

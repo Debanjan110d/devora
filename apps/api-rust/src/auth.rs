@@ -31,7 +31,7 @@ pub fn sha256_hex(input: &str) -> String {
 }
 
 pub fn generate_ide_token() -> (String, String) {
-    let raw = format!("dp_live_{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+    let raw = format!("dv_live_{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
     let hash = sha256_hex(&raw);
     (raw, hash)
 }
@@ -104,12 +104,12 @@ pub fn sign_session_token(user_id: Uuid, secret: &str) -> Result<String, ApiErro
     mac.update(payload_b64.as_bytes());
     let sig_b64 = base64url_encode(&mac.finalize().into_bytes());
 
-    Ok(format!("dp_sess_{payload_b64}.{sig_b64}"))
+    Ok(format!("dv_sess_{payload_b64}.{sig_b64}"))
 }
 
 pub fn verify_session_token(token: &str, secret: &str) -> Result<Uuid, ApiError> {
     let raw = token
-        .strip_prefix("dp_sess_")
+        .strip_prefix("dv_sess_")
         .ok_or_else(|| ApiError::Unauthorized("Invalid session token format".to_string()))?;
     let (payload_b64, sig_b64) = raw
         .split_once('.')
@@ -148,7 +148,7 @@ pub async fn authenticate_any(
     let bearer = extract_bearer(headers)
         .ok_or_else(|| ApiError::Unauthorized("Missing Bearer authorization header".to_string()))?;
 
-    if bearer.starts_with("dp_sess_") {
+    if bearer.starts_with("dv_sess_") {
         let user_id = verify_session_token(bearer, secret)?;
         let user = store
             .get_user_by_id(user_id)
@@ -161,7 +161,7 @@ pub async fn authenticate_any(
         });
     }
 
-    if bearer.starts_with("dp_live_") {
+    if bearer.starts_with("dv_live_") {
         let token_hash = sha256_hex(bearer);
         let (user, token_id) = store
             .authenticate_api_token(&token_hash)

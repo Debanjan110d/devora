@@ -8,7 +8,7 @@ import HomeScreen from './src/screens/HomeScreen';
 import SocialScreen from './src/screens/SocialScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 
-const TOKEN_KEY = 'duopulse_mobile_session';
+const TOKEN_KEY = 'devora_mobile_session';
 
 export default function App() {
   const [token, setToken] = useState(null);
@@ -86,7 +86,7 @@ export default function App() {
       <SafeAreaView style={styles.authRoot}>
         <StatusBar style="light" />
         <View style={styles.authCard}>
-          <Text style={styles.eyebrow}>DUO PULSE COMPANION</Text>
+          <Text style={styles.eyebrow}>DEVORA COMPANION</Text>
           <Text style={styles.title}>Stay on top of your coding streak</Text>
           <Text style={styles.muted}>
             Sign in with your handle (when local dev auth is enabled) to view streaks, friends, and push alerts.

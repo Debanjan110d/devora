@@ -31,7 +31,7 @@ impl AppConfig {
         let auth_secret = env::var("AUTH_SECRET")
             .ok()
             .filter(|s| s.len() >= 16)
-            .unwrap_or_else(|| "duopulse-dev-only-secret-change-in-prod-32b".to_string());
+            .unwrap_or_else(|| "devora-dev-only-secret-change-in-prod-32b".to_string());
 
         let github_client_id = env::var("GITHUB_CLIENT_ID")
             .ok()

@@ -15,7 +15,7 @@ from .practice_engine import (
 )
 from .topics import TOPICS, recommend_topics
 
-app = FastAPI(title="Duo Pulse AI & Notification Service", version="0.1.0")
+app = FastAPI(title="Devora AI & Notification Service", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,7 +42,7 @@ class GradeRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "duopulse-ai-python"}
+    return {"status": "ok", "service": "devora-ai-python"}
 
 
 @app.get("/v1/practice/topics")

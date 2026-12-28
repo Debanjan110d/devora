@@ -14,7 +14,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: 'Duo Pulse — Social Coding Consistency & Activity Tracker',
+  title: 'Devora — Social Coding Consistency & Activity Tracker',
   description:
     'Privacy-first, activity-first coding habit tracker with daily streaks, friend accountability, and VS Code integration.'
 };

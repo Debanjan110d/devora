@@ -35,7 +35,7 @@ struct HealthResponse {
 async fn health() -> Json<HealthResponse> {
     Json(HealthResponse {
         status: "ok",
-        service: "duopulse-api",
+        service: "devora-api",
     })
 }
 

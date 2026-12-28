@@ -31,7 +31,7 @@ export default function Navbar({ user }) {
             <span className="flex h-7 w-7 items-center justify-center rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-400">
               <Flame className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span>Duo Pulse</span>
+            <span>Devora</span>
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-1 sm:flex">
