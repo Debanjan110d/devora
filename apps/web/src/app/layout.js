@@ -11,7 +11,6 @@ const sans = Fira_Sans({
 
 const mono = Fira_Code({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   variable: '--font-mono',
   display: 'swap'
 });
