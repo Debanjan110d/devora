@@ -1,6 +1,6 @@
 # Devora for VS Code
 
-**DEVORΛ — CODE. GROW. REPEAT.**
+**DEVORA — CODE. GROW. REPEAT.**
 
 Privacy-first, activity-first coding consistency tracker, daily streak companion, and friend accountability inside Visual Studio Code.
 
