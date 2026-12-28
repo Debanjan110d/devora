@@ -36,7 +36,7 @@ Devora helps you build a consistent daily coding habit without time-tracking blo
 ## Quick Start & Account Pairing
 
 1. Install **Devora** from the Visual Studio Marketplace (or install `devora-vscode-0.1.0.vsix` via **Extensions → `...` → Install from VSIX...**).
-2. *(Optional for Cloud Sync)* Sign up at [https://devora-ochre-five.vercel.app](https://devora-ochre-five.vercel.app) and visit **Onboarding** or **Settings** to generate a scoped IDE token (`dv_live_...`).
+2. *(Optional for Cloud Sync)* Sign up at [https://devora-ochre-five.vercel.app](https://devora-ochre-five.vercel.app) and visit **Onboarding** or **Settings** to generate a scoped IDE token.
 3. Click **Open in VS Code** on the onboarding page—or open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), run **`Devora: Connect Account (Opt-In Cloud Sync)`**, and paste your token.
 4. To stop syncing at any time, run **`Devora: Disconnect Account & Pause Sync`**.
 
@@ -48,7 +48,7 @@ Devora helps you build a consistent daily coding habit without time-tracking blo
 |---|---|
 | `Devora: Show Today's Summary` | Inspect daily progress, language breakdown, and streak summary |
 | `Devora: Pause / Resume Activity Tracking` | Immediately pause or resume all local event recording |
-| `Devora: Connect Account (Opt-In Cloud Sync)` | Pair VS Code using a scoped `dv_live_...` token stored in SecretStorage |
+| `Devora: Connect Account (Opt-In Cloud Sync)` | Pair VS Code using a scoped Devora token stored in SecretStorage |
 | `Devora: Sync Queued Activity Now` | Force an immediate sync flush of buffered activity summaries |
 | `Devora: Disconnect Account & Pause Sync` | Delete the stored token from SecretStorage and disable sync |
 | `Devora: View Friends Progress` | View accepted friends' daily streaks and goal status when connected |
@@ -79,11 +79,11 @@ Devora helps you build a consistent daily coding habit without time-tracking blo
 - **Source code or file contents:** `document.getText()` is never called and source contents are never inspected or uploaded.
 - **Clipboard contents** or keystroke text.
 - **Absolute filesystem paths** or local usernames.
-- **Sensitive paths:** `.env*`, `*.pem`, `*.key`, `*secret*`, `*credentials*`, `node_modules/`, and `.git/` are dropped before events enter any queue.
+- **Sensitive paths:** Environment files, private keys, certificate/credential files, dependency directories (`node_modules/`), and `.git/` metadata are dropped before events enter any queue.
 
 ### Token Storage, Network Failures & Shared Social Data
-- Scoped `dv_live_...` API tokens are stored encrypted in **VS Code SecretStorage**, never logged to console/telemetry, and cleared immediately on disconnect.
-- If a token expires (`401`/`403`), sync stops retrying with that credential until you reconnect; transient offline/network errors queue compact rollups locally (capped at `2000` buckets) and back off automatically.
+- Scoped Devora API tokens are stored encrypted in **VS Code SecretStorage**, never logged to console/telemetry, and cleared immediately on disconnect.
+- If a token expires or is rejected by the server, sync stops retrying with that credential until you reconnect; transient offline/network errors queue compact rollups locally (capped at `2000` buckets) and back off automatically.
 - **Social visibility:** Friends and weekly leaderboards only display aggregate daily consistency, streaks, and capped edit scores according to your profile privacy visibility (`friends`, `public`, or `private`) configured in [Settings](https://devora-ochre-five.vercel.app/settings). File hashes and workspace identifiers are never shared socially.
 - Platform overview and documentation: [https://devora-ochre-five.vercel.app](https://devora-ochre-five.vercel.app).
 
