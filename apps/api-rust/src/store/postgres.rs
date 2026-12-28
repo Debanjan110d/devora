@@ -21,6 +21,19 @@ use crate::models::{
 use crate::store::{empty_daily_row, OAuthUserProfile, Store, UserAuthSecrets};
 use crate::validation::{local_date_for_tz, sanitize_handle, validate_update_me};
 
+fn pg_query(sql: &str) -> sqlx::query::Query<'_, sqlx::Postgres, sqlx::postgres::PgArguments> {
+    sqlx::query(sql).persistent(false)
+}
+
+fn pg_query_scalar<'q, O>(
+    sql: &'q str,
+) -> sqlx::query::QueryScalar<'q, sqlx::Postgres, O, sqlx::postgres::PgArguments>
+where
+    O: Send + Unpin + sqlx::Type<sqlx::Postgres> + for<'r> sqlx::Decode<'r, sqlx::Postgres>,
+{
+    sqlx::query_scalar(sql).persistent(false)
+}
+
 pub struct PgStore {
     pool: PgPool,
 }
@@ -58,7 +71,7 @@ impl PgStore {
     }
 
     pub async fn run_migrations(&self) -> Result<(), ApiError> {
-        let ready: bool = sqlx::query_scalar(
+        let ready: bool = pg_query_scalar(
             "SELECT to_regclass('public.users') IS NOT NULL
                 AND to_regclass('public.practice_attempts') IS NOT NULL
                 AND to_regclass('public.audit_logs') IS NOT NULL",
@@ -141,7 +154,7 @@ fn map_err(e: sqlx::Error) -> ApiError {
 #[async_trait]
 impl Store for PgStore {
     async fn upsert_oauth_user(&self, profile: OAuthUserProfile) -> Result<User, ApiError> {
-        let existing = sqlx::query(
+        let existing = pg_query(
             "SELECT u.* FROM users u
              JOIN oauth_accounts oa ON oa.user_id = u.id
              WHERE oa.provider = $1 AND oa.provider_user_id = $2",
@@ -162,14 +175,14 @@ impl Store for PgStore {
             if let Some(ref em) = profile.email {
                 let email_norm = em.trim().to_ascii_lowercase();
                 if let Some(existing_user_row) =
-                    sqlx::query("SELECT * FROM users WHERE LOWER(email) = LOWER($1)")
+                    pg_query("SELECT * FROM users WHERE LOWER(email) = LOWER($1)")
                         .bind(&email_norm)
                         .fetch_optional(&mut *tx)
                         .await
                         .map_err(map_err)?
                 {
                     let user = map_user(&existing_user_row);
-                    sqlx::query(
+                    pg_query(
                         "INSERT INTO oauth_accounts (user_id, provider, provider_user_id)
                          VALUES ($1, $2, $3)
                          ON CONFLICT (provider, provider_user_id) DO NOTHING",
@@ -190,7 +203,7 @@ impl Store for PgStore {
         let mut handle = base_handle.clone();
         let mut suffix = 1u32;
         loop {
-            let taken: Option<Uuid> = sqlx::query_scalar("SELECT id FROM users WHERE handle = $1")
+            let taken: Option<Uuid> = pg_query_scalar("SELECT id FROM users WHERE handle = $1")
                 .bind(&handle)
                 .fetch_optional(&mut *tx)
                 .await
@@ -202,13 +215,13 @@ impl Store for PgStore {
             handle = format!("{base_handle}_{suffix}");
         }
 
-        let user_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
+        let user_count: i64 = pg_query_scalar("SELECT COUNT(*) FROM users")
             .fetch_one(&mut *tx)
             .await
             .map_err(map_err)?;
         let role = if user_count == 0 { "admin" } else { "member" };
 
-        let user_row = sqlx::query(
+        let user_row = pg_query(
             "INSERT INTO users (handle, display_name, email, email_verified, avatar_url, role)
              VALUES ($1, $2, $3, $4, $5, $6)
              RETURNING *",
@@ -225,7 +238,7 @@ impl Store for PgStore {
 
         let user = map_user(&user_row);
 
-        sqlx::query(
+        pg_query(
             "INSERT INTO oauth_accounts (user_id, provider, provider_user_id)
              VALUES ($1, $2, $3)",
         )
@@ -236,7 +249,7 @@ impl Store for PgStore {
         .await
         .map_err(map_err)?;
 
-        sqlx::query("INSERT INTO user_streaks (user_id) VALUES ($1) ON CONFLICT DO NOTHING")
+        pg_query("INSERT INTO user_streaks (user_id) VALUES ($1) ON CONFLICT DO NOTHING")
             .bind(user.id)
             .execute(&mut *tx)
             .await
@@ -258,7 +271,7 @@ impl Store for PgStore {
         let handle_norm = handle.trim().to_ascii_lowercase();
 
         let email_taken: Option<Uuid> =
-            sqlx::query_scalar("SELECT id FROM users WHERE LOWER(email) = LOWER($1)")
+            pg_query_scalar("SELECT id FROM users WHERE LOWER(email) = LOWER($1)")
                 .bind(&email_norm)
                 .fetch_optional(&mut *tx)
                 .await
@@ -270,7 +283,7 @@ impl Store for PgStore {
         }
 
         let handle_taken: Option<Uuid> =
-            sqlx::query_scalar("SELECT id FROM users WHERE handle = $1")
+            pg_query_scalar("SELECT id FROM users WHERE handle = $1")
                 .bind(&handle_norm)
                 .fetch_optional(&mut *tx)
                 .await
@@ -279,13 +292,13 @@ impl Store for PgStore {
             return Err(ApiError::Conflict("Handle is already taken".to_string()));
         }
 
-        let user_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
+        let user_count: i64 = pg_query_scalar("SELECT COUNT(*) FROM users")
             .fetch_one(&mut *tx)
             .await
             .map_err(map_err)?;
         let role = if user_count == 0 { "admin" } else { "member" };
 
-        let row = sqlx::query(
+        let row = pg_query(
             "INSERT INTO users (handle, display_name, email, password_hash, role)
              VALUES ($1, $2, $3, $4, $5)
              RETURNING *",
@@ -300,7 +313,7 @@ impl Store for PgStore {
         .map_err(map_err)?;
         let user = map_user(&row);
 
-        sqlx::query("INSERT INTO user_streaks (user_id) VALUES ($1) ON CONFLICT DO NOTHING")
+        pg_query("INSERT INTO user_streaks (user_id) VALUES ($1) ON CONFLICT DO NOTHING")
             .bind(user.id)
             .execute(&mut *tx)
             .await
@@ -315,7 +328,7 @@ impl Store for PgStore {
         identifier: &str,
     ) -> Result<Option<UserAuthSecrets>, ApiError> {
         let target = identifier.trim().to_ascii_lowercase();
-        let row = sqlx::query(
+        let row = pg_query(
             "SELECT * FROM users WHERE handle = $1 OR LOWER(email) = $1 LIMIT 1",
         )
         .bind(&target)
@@ -326,7 +339,7 @@ impl Store for PgStore {
     }
 
     async fn get_user_auth_by_id(&self, user_id: Uuid) -> Result<Option<UserAuthSecrets>, ApiError> {
-        let row = sqlx::query("SELECT * FROM users WHERE id = $1")
+        let row = pg_query("SELECT * FROM users WHERE id = $1")
             .bind(user_id)
             .fetch_optional(&self.pool)
             .await
@@ -335,7 +348,7 @@ impl Store for PgStore {
     }
 
     async fn set_pending_mfa_secret(&self, user_id: Uuid, secret_enc: &str) -> Result<(), ApiError> {
-        sqlx::query(
+        pg_query(
             "UPDATE users SET mfa_pending_secret_enc = $2, updated_at = NOW() WHERE id = $1",
         )
         .bind(user_id)
@@ -353,7 +366,7 @@ impl Store for PgStore {
         recovery_hashes: &[String],
     ) -> Result<(), ApiError> {
         let hashes_json = json!(recovery_hashes);
-        sqlx::query(
+        pg_query(
             "UPDATE users
              SET mfa_enabled = TRUE,
                  mfa_secret_enc = $2,
@@ -376,7 +389,7 @@ impl Store for PgStore {
         user_id: Uuid,
         recovery_hashes: &[String],
     ) -> Result<(), ApiError> {
-        sqlx::query("UPDATE users SET mfa_recovery_hashes = $2, updated_at = NOW() WHERE id = $1")
+        pg_query("UPDATE users SET mfa_recovery_hashes = $2, updated_at = NOW() WHERE id = $1")
             .bind(user_id)
             .bind(json!(recovery_hashes))
             .execute(&self.pool)
@@ -386,7 +399,7 @@ impl Store for PgStore {
     }
 
     async fn disable_mfa(&self, user_id: Uuid) -> Result<(), ApiError> {
-        sqlx::query(
+        pg_query(
             "UPDATE users
              SET mfa_enabled = FALSE,
                  mfa_secret_enc = NULL,
@@ -403,7 +416,7 @@ impl Store for PgStore {
     }
 
     async fn update_password_hash(&self, user_id: Uuid, password_hash: &str) -> Result<(), ApiError> {
-        sqlx::query("UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1")
+        pg_query("UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1")
             .bind(user_id)
             .bind(password_hash)
             .execute(&self.pool)
@@ -419,7 +432,7 @@ impl Store for PgStore {
         event_type: &str,
         metadata: serde_json::Value,
     ) -> Result<(), ApiError> {
-        sqlx::query(
+        pg_query(
             "INSERT INTO audit_logs (user_id, actor_ip, event_type, metadata)
              VALUES ($1, $2, $3, $4)",
         )
@@ -440,7 +453,7 @@ impl Store for PgStore {
     ) -> Result<Vec<AuditLogEntry>, ApiError> {
         let lim = limit.clamp(1, 200) as i64;
         let rows = if let Some(uid) = user_id {
-            sqlx::query(
+            pg_query(
                 "SELECT id, user_id, actor_ip, event_type, metadata, created_at
                  FROM audit_logs
                  WHERE user_id = $1
@@ -453,7 +466,7 @@ impl Store for PgStore {
             .await
             .map_err(map_err)?
         } else {
-            sqlx::query(
+            pg_query(
                 "SELECT id, user_id, actor_ip, event_type, metadata, created_at
                  FROM audit_logs
                  ORDER BY created_at DESC
@@ -479,7 +492,7 @@ impl Store for PgStore {
     }
 
     async fn get_user_by_id(&self, user_id: Uuid) -> Result<Option<User>, ApiError> {
-        let row = sqlx::query("SELECT * FROM users WHERE id = $1")
+        let row = pg_query("SELECT * FROM users WHERE id = $1")
             .bind(user_id)
             .fetch_optional(&self.pool)
             .await
@@ -488,7 +501,7 @@ impl Store for PgStore {
     }
 
     async fn get_user_by_handle(&self, handle: &str) -> Result<Option<User>, ApiError> {
-        let row = sqlx::query("SELECT * FROM users WHERE handle = $1")
+        let row = pg_query("SELECT * FROM users WHERE handle = $1")
             .bind(handle.to_lowercase())
             .fetch_optional(&self.pool)
             .await
@@ -522,7 +535,7 @@ impl Store for PgStore {
             .unwrap_or(current.privacy_visibility);
         let share_languages = patch.share_languages.unwrap_or(current.share_languages);
 
-        let row = sqlx::query(
+        let row = pg_query(
             "UPDATE users SET
                 display_name = $2,
                 bio = $3,
@@ -556,7 +569,7 @@ impl Store for PgStore {
     }
 
     async fn delete_user(&self, user_id: Uuid) -> Result<(), ApiError> {
-        sqlx::query("DELETE FROM users WHERE id = $1")
+        pg_query("DELETE FROM users WHERE id = $1")
             .bind(user_id)
             .execute(&self.pool)
             .await
@@ -570,7 +583,7 @@ impl Store for PgStore {
             .await?
             .ok_or_else(|| ApiError::NotFound("User not found".to_string()))?;
 
-        let streak_row = sqlx::query("SELECT * FROM user_streaks WHERE user_id = $1")
+        let streak_row = pg_query("SELECT * FROM user_streaks WHERE user_id = $1")
             .bind(user_id)
             .fetch_optional(&self.pool)
             .await
@@ -589,7 +602,7 @@ impl Store for PgStore {
                 total_qualifying_days: 0,
             });
 
-        let daily_rows = sqlx::query(
+        let daily_rows = pg_query(
             "SELECT * FROM daily_user_activity WHERE user_id = $1 ORDER BY local_date ASC",
         )
         .bind(user_id)
@@ -611,7 +624,7 @@ impl Store for PgStore {
             })
             .collect();
 
-        let lang_rows = sqlx::query(
+        let lang_rows = pg_query(
             "SELECT * FROM daily_language_activity WHERE user_id = $1 ORDER BY local_date ASC, language_id ASC",
         )
         .bind(user_id)
@@ -644,7 +657,7 @@ impl Store for PgStore {
     }
 
     async fn list_api_tokens(&self, user_id: Uuid) -> Result<Vec<ApiTokenView>, ApiError> {
-        let rows = sqlx::query(
+        let rows = pg_query(
             "SELECT id, name, editor, last_used_at, revoked_at, created_at
              FROM api_tokens WHERE user_id = $1 ORDER BY created_at DESC",
         )
@@ -673,7 +686,7 @@ impl Store for PgStore {
         editor: &str,
         token_hash: &str,
     ) -> Result<ApiTokenView, ApiError> {
-        let r = sqlx::query(
+        let r = pg_query(
             "INSERT INTO api_tokens (user_id, name, editor, token_hash)
              VALUES ($1, $2, $3, $4)
              RETURNING id, name, editor, last_used_at, revoked_at, created_at",
@@ -697,7 +710,7 @@ impl Store for PgStore {
     }
 
     async fn revoke_api_token(&self, user_id: Uuid, token_id: Uuid) -> Result<bool, ApiError> {
-        let res = sqlx::query(
+        let res = pg_query(
             "UPDATE api_tokens SET revoked_at = NOW()
              WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
         )
@@ -713,7 +726,7 @@ impl Store for PgStore {
         &self,
         token_hash: &str,
     ) -> Result<Option<(User, Uuid)>, ApiError> {
-        let row = sqlx::query(
+        let row = pg_query(
             "UPDATE api_tokens SET last_used_at = NOW()
              WHERE token_hash = $1 AND revoked_at IS NULL
              RETURNING id, user_id",
@@ -755,7 +768,7 @@ impl Store for PgStore {
                     .min(300)
             });
 
-            let inserted = sqlx::query(
+            let inserted = pg_query(
                 "INSERT INTO activity_events (
                     event_id, user_id, token_id, occurred_at, local_date, editor,
                     language_id, project_hash, file_hash, activity_type,
@@ -807,7 +820,7 @@ impl Store for PgStore {
                 _ => (0, 0, 0, 0, 0, 0, 0),
             };
 
-            sqlx::query(
+            pg_query(
                 "INSERT INTO daily_user_activity (
                     user_id, local_date, characters_added, characters_deleted, qualifying_chars,
                     edit_event_count, save_event_count, files_modified_est, navigation_events
@@ -836,7 +849,7 @@ impl Store for PgStore {
             .map_err(map_err)?;
 
             if matches!(evt.activity_type.as_str(), "editing" | "saving") {
-                sqlx::query(
+                pg_query(
                     "INSERT INTO daily_language_activity (
                         user_id, local_date, language_id, characters_added, characters_deleted,
                         edit_event_count, save_event_count
@@ -864,7 +877,7 @@ impl Store for PgStore {
         sorted_dates.sort();
 
         for d in sorted_dates {
-            let row = sqlx::query(
+            let row = pg_query(
                 "SELECT * FROM daily_user_activity WHERE user_id = $1 AND local_date = $2",
             )
             .bind(user_id)
@@ -888,7 +901,7 @@ impl Store for PgStore {
 
             let now_met = is_goal_met(&user, &daily_row);
             if now_met != was_met {
-                sqlx::query(
+                pg_query(
                     "UPDATE daily_user_activity SET goal_met = $3, updated_at = NOW()
                      WHERE user_id = $1 AND local_date = $2",
                 )
@@ -901,7 +914,7 @@ impl Store for PgStore {
             }
 
             if now_met && !was_met {
-                let srow = sqlx::query("SELECT * FROM user_streaks WHERE user_id = $1 FOR UPDATE")
+                let srow = pg_query("SELECT * FROM user_streaks WHERE user_id = $1 FOR UPDATE")
                     .bind(user_id)
                     .fetch_optional(&mut *tx)
                     .await
@@ -923,7 +936,7 @@ impl Store for PgStore {
 
                 apply_goal_met_to_streak(&mut streak, d);
 
-                sqlx::query(
+                pg_query(
                     "INSERT INTO user_streaks (user_id, current_streak, longest_streak, last_completed_date, total_qualifying_days, updated_at)
                      VALUES ($1,$2,$3,$4,$5,NOW())
                      ON CONFLICT (user_id) DO UPDATE SET
@@ -942,7 +955,7 @@ impl Store for PgStore {
                 .await
                 .map_err(map_err)?;
 
-                sqlx::query(
+                pg_query(
                     "INSERT INTO social_milestones (user_id, milestone_type, payload)
                      VALUES ($1, 'GOAL_MET', $2)",
                 )
@@ -953,7 +966,7 @@ impl Store for PgStore {
                 .map_err(map_err)?;
 
                 if matches!(streak.current_streak, 3 | 7 | 14 | 30 | 60 | 100 | 365) {
-                    sqlx::query(
+                    pg_query(
                         "INSERT INTO social_milestones (user_id, milestone_type, payload)
                          VALUES ($1, $2, $3)",
                     )
@@ -965,7 +978,7 @@ impl Store for PgStore {
                     .map_err(map_err)?;
                 }
 
-                let friend_ids: Vec<Uuid> = sqlx::query_scalar(
+                let friend_ids: Vec<Uuid> = pg_query_scalar(
                     "SELECT CASE WHEN requester_id = $1 THEN addressee_id ELSE requester_id END
                      FROM friendships
                      WHERE status = 'accepted' AND (requester_id = $1 OR addressee_id = $1)",
@@ -976,7 +989,7 @@ impl Store for PgStore {
                 .map_err(map_err)?;
 
                 for fid in friend_ids {
-                    let friend_met: Option<bool> = sqlx::query_scalar(
+                    let friend_met: Option<bool> = pg_query_scalar(
                         "SELECT goal_met FROM daily_user_activity WHERE user_id = $1 AND local_date = $2",
                     )
                     .bind(fid)
@@ -987,7 +1000,7 @@ impl Store for PgStore {
 
                     if friend_met == Some(true) {
                         let (ua, ub) = if user_id < fid { (user_id, fid) } else { (fid, user_id) };
-                        let existing_fs = sqlx::query(
+                        let existing_fs = pg_query(
                             "SELECT current_streak, longest_streak, last_both_met_date
                              FROM friend_streaks WHERE user_a_id = $1 AND user_b_id = $2 FOR UPDATE",
                         )
@@ -1011,7 +1024,7 @@ impl Store for PgStore {
                             if cur > best {
                                 best = cur;
                             }
-                            sqlx::query(
+                            pg_query(
                                 "INSERT INTO friend_streaks (user_a_id, user_b_id, current_streak, longest_streak, last_both_met_date)
                                  VALUES ($1,$2,$3,$4,$5)
                                  ON CONFLICT (user_a_id, user_b_id) DO UPDATE SET
@@ -1031,7 +1044,7 @@ impl Store for PgStore {
                     }
                 }
 
-                sqlx::query(
+                pg_query(
                     "UPDATE quest_participants qp
                      SET contribution = qp.contribution + 1
                      FROM friend_quests fq
@@ -1051,7 +1064,7 @@ impl Store for PgStore {
 
         for evt in events {
             if evt.activity_type == "editing" && accepted > 0 {
-                sqlx::query(
+                pg_query(
                     "UPDATE quest_participants qp
                      SET contribution = qp.contribution + $3
                      FROM friend_quests fq
@@ -1075,7 +1088,7 @@ impl Store for PgStore {
         tx.commit().await.map_err(map_err)?;
 
         let today = local_date_for_tz(Utc::now(), &user.timezone);
-        let today_row = sqlx::query(
+        let today_row = pg_query(
             "SELECT * FROM daily_user_activity WHERE user_id = $1 AND local_date = $2",
         )
         .bind(user_id)
@@ -1096,7 +1109,7 @@ impl Store for PgStore {
         })
         .unwrap_or_else(|| empty_daily_row(today));
 
-        let streak = sqlx::query("SELECT * FROM user_streaks WHERE user_id = $1")
+        let streak = pg_query("SELECT * FROM user_streaks WHERE user_id = $1")
             .bind(user_id)
             .fetch_optional(&self.pool)
             .await
@@ -1149,7 +1162,7 @@ impl Store for PgStore {
         let today = local_date_for_tz(Utc::now(), &user.timezone);
         let start_date = today - Duration::days(window_days - 1);
 
-        let day_rows = sqlx::query(
+        let day_rows = pg_query(
             "SELECT * FROM daily_user_activity
              WHERE user_id = $1 AND local_date >= $2 AND local_date <= $3
              ORDER BY local_date ASC",
@@ -1176,7 +1189,7 @@ impl Store for PgStore {
             })
             .collect();
 
-        let lang_rows = sqlx::query(
+        let lang_rows = pg_query(
             "SELECT language_id,
                     SUM(characters_added)::int4 AS characters_added,
                     SUM(characters_deleted)::int4 AS characters_deleted,
@@ -1220,7 +1233,7 @@ impl Store for PgStore {
             .cloned()
             .unwrap_or_else(|| empty_daily_row(today));
 
-        let mut streak = sqlx::query("SELECT * FROM user_streaks WHERE user_id = $1")
+        let mut streak = pg_query("SELECT * FROM user_streaks WHERE user_id = $1")
             .bind(user_id)
             .fetch_optional(&self.pool)
             .await
@@ -1297,7 +1310,7 @@ impl Store for PgStore {
         let today = local_date_for_tz(Utc::now(), &target.timezone);
         let start = today - Duration::days(29);
 
-        let streak = sqlx::query("SELECT * FROM user_streaks WHERE user_id = $1")
+        let streak = pg_query("SELECT * FROM user_streaks WHERE user_id = $1")
             .bind(target.id)
             .fetch_optional(&self.pool)
             .await
@@ -1315,7 +1328,7 @@ impl Store for PgStore {
                 total_qualifying_days: 0,
             });
 
-        let recent_rows = sqlx::query(
+        let recent_rows = pg_query(
             "SELECT local_date, goal_met, edit_event_count FROM daily_user_activity
              WHERE user_id = $1 AND local_date >= $2 AND local_date <= $3
              ORDER BY local_date ASC",
@@ -1337,7 +1350,7 @@ impl Store for PgStore {
             .collect();
 
         let languages = if target.share_languages {
-            let lang_rows = sqlx::query(
+            let lang_rows = pg_query(
                 "SELECT language_id,
                         SUM(characters_added)::int4 AS characters_added,
                         SUM(characters_deleted)::int4 AS characters_deleted,
@@ -1385,7 +1398,7 @@ impl Store for PgStore {
     }
 
     async fn list_friends(&self, user_id: Uuid) -> Result<Vec<FriendEntry>, ApiError> {
-        let rows = sqlx::query(
+        let rows = pg_query(
             "SELECT f.id AS friendship_id, f.status, f.requester_id, f.addressee_id,
                     u.id AS other_id, u.handle, u.display_name, u.avatar_url, u.timezone,
                     COALESCE(us.current_streak, 0) AS current_streak,
@@ -1415,7 +1428,7 @@ impl Store for PgStore {
             let tz: String = r.get("timezone");
             let today = local_date_for_tz(Utc::now(), &tz);
 
-            let today_stats = sqlx::query(
+            let today_stats = pg_query(
                 "SELECT goal_met, edit_event_count FROM daily_user_activity WHERE user_id = $1 AND local_date = $2",
             )
             .bind(other_id)
@@ -1425,7 +1438,7 @@ impl Store for PgStore {
             .map_err(map_err)?;
 
             let (ua, ub) = if user_id < other_id { (user_id, other_id) } else { (other_id, user_id) };
-            let fs_row = sqlx::query(
+            let fs_row = pg_query(
                 "SELECT current_streak, last_both_met_date FROM friend_streaks WHERE user_a_id = $1 AND user_b_id = $2",
             )
             .bind(ua)
@@ -1482,7 +1495,7 @@ impl Store for PgStore {
             return Err(ApiError::BadRequest("Cannot add yourself as a friend".to_string()));
         }
 
-        let existing: Option<String> = sqlx::query_scalar(
+        let existing: Option<String> = pg_query_scalar(
             "SELECT status FROM friendships
              WHERE (requester_id = $1 AND addressee_id = $2)
                 OR (requester_id = $2 AND addressee_id = $1)",
@@ -1501,7 +1514,7 @@ impl Store for PgStore {
             };
         }
 
-        let id: Uuid = sqlx::query_scalar(
+        let id: Uuid = pg_query_scalar(
             "INSERT INTO friendships (requester_id, addressee_id, status)
              VALUES ($1, $2, 'pending') RETURNING id",
         )
@@ -1519,7 +1532,7 @@ impl Store for PgStore {
         friendship_id: Uuid,
         action: &str,
     ) -> Result<(), ApiError> {
-        let row = sqlx::query(
+        let row = pg_query(
             "SELECT requester_id, addressee_id FROM friendships WHERE id = $1",
         )
         .bind(friendship_id)
@@ -1541,7 +1554,7 @@ impl Store for PgStore {
                         "Only the recipient can accept a friend request".to_string(),
                     ));
                 }
-                sqlx::query(
+                pg_query(
                     "UPDATE friendships SET status = 'accepted', updated_at = NOW() WHERE id = $1",
                 )
                 .bind(friendship_id)
@@ -1550,14 +1563,14 @@ impl Store for PgStore {
                 .map_err(map_err)?;
             }
             "decline" => {
-                sqlx::query("DELETE FROM friendships WHERE id = $1")
+                pg_query("DELETE FROM friendships WHERE id = $1")
                     .bind(friendship_id)
                     .execute(&self.pool)
                     .await
                     .map_err(map_err)?;
             }
             "block" => {
-                sqlx::query(
+                pg_query(
                     "UPDATE friendships SET status = 'blocked', updated_at = NOW() WHERE id = $1",
                 )
                 .bind(friendship_id)
@@ -1575,7 +1588,7 @@ impl Store for PgStore {
     }
 
     async fn remove_friend(&self, user_id: Uuid, friend_user_id: Uuid) -> Result<(), ApiError> {
-        let res = sqlx::query(
+        let res = pg_query(
             "DELETE FROM friendships
              WHERE (requester_id = $1 AND addressee_id = $2)
                 OR (requester_id = $2 AND addressee_id = $1)",
@@ -1593,7 +1606,7 @@ impl Store for PgStore {
         } else {
             (friend_user_id, user_id)
         };
-        sqlx::query("DELETE FROM friend_streaks WHERE user_a_id = $1 AND user_b_id = $2")
+        pg_query("DELETE FROM friend_streaks WHERE user_a_id = $1 AND user_b_id = $2")
             .bind(ua)
             .bind(ub)
             .execute(&self.pool)
@@ -1607,7 +1620,7 @@ impl Store for PgStore {
         user_id: Uuid,
         limit: usize,
     ) -> Result<Vec<MilestoneFeedItem>, ApiError> {
-        let rows = sqlx::query(
+        let rows = pg_query(
             "SELECT m.id, m.user_id, u.handle, u.display_name, u.avatar_url,
                     m.milestone_type, m.payload, m.occurred_at,
                     COALESCE(SUM(CASE WHEN mr.reaction_type = 'kudos' THEN 1 ELSE 0 END), 0) AS kudos_count,
@@ -1663,7 +1676,7 @@ impl Store for PgStore {
             ));
         }
         let owner_id: Uuid =
-            sqlx::query_scalar("SELECT user_id FROM social_milestones WHERE id = $1")
+            pg_query_scalar("SELECT user_id FROM social_milestones WHERE id = $1")
                 .bind(milestone_id)
                 .fetch_optional(&self.pool)
                 .await
@@ -1671,7 +1684,7 @@ impl Store for PgStore {
                 .ok_or_else(|| ApiError::NotFound("Milestone not found".to_string()))?;
 
         if owner_id != user_id {
-            let is_friend: Option<String> = sqlx::query_scalar(
+            let is_friend: Option<String> = pg_query_scalar(
                 "SELECT status FROM friendships
                  WHERE status = 'accepted'
                    AND ((requester_id = $1 AND addressee_id = $2)
@@ -1689,7 +1702,7 @@ impl Store for PgStore {
             }
         }
 
-        sqlx::query(
+        pg_query(
             "INSERT INTO milestone_reactions (milestone_id, reactor_id, reaction_type)
              VALUES ($1, $2, $3)
              ON CONFLICT (milestone_id, reactor_id) DO UPDATE SET reaction_type = EXCLUDED.reaction_type",
@@ -1707,7 +1720,7 @@ impl Store for PgStore {
         &self,
         user_id: Uuid,
     ) -> Result<Vec<WeeklyLeaderboardEntry>, ApiError> {
-        let rows = sqlx::query(
+        let rows = pg_query(
             "SELECT u.id, u.handle, u.display_name, u.avatar_url, u.timezone,
                     COALESCE(us.current_streak, 0) AS current_streak,
                     us.last_completed_date
@@ -1734,7 +1747,7 @@ impl Store for PgStore {
             let days_from_mon = i64::from(today.weekday().num_days_from_monday());
             let week_start = today - Duration::days(days_from_mon);
 
-            let agg = sqlx::query(
+            let agg = pg_query(
                 "SELECT COALESCE(SUM(CASE WHEN goal_met THEN 1 ELSE 0 END), 0)::int4 AS qualifying_days,
                         COALESCE(SUM(LEAST(edit_event_count, 200)), 0)::int8 AS capped_score
                  FROM daily_user_activity
@@ -1783,7 +1796,7 @@ impl Store for PgStore {
 
     async fn prune_old_activity_events(&self, older_than_days: i64) -> Result<u64, ApiError> {
         let cutoff: DateTime<Utc> = Utc::now() - Duration::days(older_than_days);
-        let res = sqlx::query("DELETE FROM activity_events WHERE created_at < $1")
+        let res = pg_query("DELETE FROM activity_events WHERE created_at < $1")
             .bind(cutoff)
             .execute(&self.pool)
             .await
@@ -1796,7 +1809,7 @@ impl Store for PgStore {
         user_id: Uuid,
         req: RegisterPushDeviceRequest,
     ) -> Result<(), ApiError> {
-        sqlx::query(
+        pg_query(
             "INSERT INTO push_devices (user_id, expo_push_token, platform, active, last_seen_at)
              VALUES ($1, $2, $3, TRUE, NOW())
              ON CONFLICT (expo_push_token) DO UPDATE SET
@@ -1818,7 +1831,7 @@ impl Store for PgStore {
         &self,
         user_id: Uuid,
     ) -> Result<NotificationPreferences, ApiError> {
-        let row = sqlx::query("SELECT * FROM notification_preferences WHERE user_id = $1")
+        let row = pg_query("SELECT * FROM notification_preferences WHERE user_id = $1")
             .bind(user_id)
             .fetch_optional(&self.pool)
             .await
@@ -1864,7 +1877,7 @@ impl Store for PgStore {
             prefs.reminder_hour_local = v;
         }
 
-        sqlx::query(
+        pg_query(
             "INSERT INTO notification_preferences (
                 user_id, streak_reminders, friend_milestones, leaderboard_overtakes,
                 weekly_digest, quiet_hours_start_local, quiet_hours_end_local, reminder_hour_local
@@ -1894,7 +1907,7 @@ impl Store for PgStore {
     }
 
     async fn list_quests(&self, user_id: Uuid) -> Result<Vec<QuestView>, ApiError> {
-        let rows = sqlx::query(
+        let rows = pg_query(
             "SELECT fq.* FROM friend_quests fq
              WHERE fq.creator_id = $1
                 OR EXISTS (SELECT 1 FROM quest_participants qp WHERE qp.quest_id = fq.id AND qp.user_id = $1)
@@ -1928,7 +1941,7 @@ impl Store for PgStore {
         let ends_on = today + Duration::days(duration - 1);
 
         let mut tx = self.pool.begin().await.map_err(map_err)?;
-        let qrow = sqlx::query(
+        let qrow = pg_query(
             "INSERT INTO friend_quests (creator_id, title, goal_type, target_value, language_filter, starts_on, ends_on)
              VALUES ($1,$2,$3,$4,$5,$6,$7)
              RETURNING *",
@@ -1945,7 +1958,7 @@ impl Store for PgStore {
         .map_err(map_err)?;
 
         let qid: Uuid = qrow.get("id");
-        sqlx::query("INSERT INTO quest_participants (quest_id, user_id, contribution) VALUES ($1, $2, 0)")
+        pg_query("INSERT INTO quest_participants (quest_id, user_id, contribution) VALUES ($1, $2, 0)")
             .bind(qid)
             .bind(user_id)
             .execute(&mut *tx)
@@ -1957,7 +1970,7 @@ impl Store for PgStore {
     }
 
     async fn join_quest(&self, user_id: Uuid, quest_id: Uuid) -> Result<QuestView, ApiError> {
-        let qrow = sqlx::query("SELECT * FROM friend_quests WHERE id = $1")
+        let qrow = pg_query("SELECT * FROM friend_quests WHERE id = $1")
             .bind(quest_id)
             .fetch_optional(&self.pool)
             .await
@@ -1966,7 +1979,7 @@ impl Store for PgStore {
 
         let creator_id: Uuid = qrow.get("creator_id");
         if creator_id != user_id {
-            let is_friend: Option<String> = sqlx::query_scalar(
+            let is_friend: Option<String> = pg_query_scalar(
                 "SELECT status FROM friendships
                  WHERE status = 'accepted'
                    AND ((requester_id = $1 AND addressee_id = $2)
@@ -1984,7 +1997,7 @@ impl Store for PgStore {
             }
         }
 
-        sqlx::query(
+        pg_query(
             "INSERT INTO quest_participants (quest_id, user_id, contribution)
              VALUES ($1, $2, 0) ON CONFLICT DO NOTHING",
         )
@@ -2002,7 +2015,7 @@ impl Store for PgStore {
         user_id: Uuid,
         req: RecordPracticeAttemptRequest,
     ) -> Result<PracticeAttemptView, ApiError> {
-        let r = sqlx::query(
+        let r = pg_query(
             "INSERT INTO practice_attempts (user_id, topic_id, language_id, score, total_questions)
              VALUES ($1,$2,$3,$4,$5)
              RETURNING id, topic_id, language_id, score, total_questions, completed_at",
@@ -2027,7 +2040,7 @@ impl Store for PgStore {
     }
 
     async fn get_practice_summary(&self, user_id: Uuid) -> Result<PracticeSummaryResponse, ApiError> {
-        let agg = sqlx::query(
+        let agg = pg_query(
             "SELECT COUNT(*)::int8 AS total_sessions,
                     COALESCE(SUM(score), 0)::int8 AS total_correct,
                     COALESCE(SUM(total_questions), 0)::int8 AS total_questions
@@ -2047,7 +2060,7 @@ impl Store for PgStore {
             0.0
         };
 
-        let rows = sqlx::query(
+        let rows = pg_query(
             "SELECT id, topic_id, language_id, score, total_questions, completed_at
              FROM practice_attempts WHERE user_id = $1
              ORDER BY completed_at DESC LIMIT 15",
@@ -2086,7 +2099,7 @@ impl PgStore {
         viewer_id: Uuid,
     ) -> Result<QuestView, ApiError> {
         let qid: Uuid = qrow.get("id");
-        let prows = sqlx::query(
+        let prows = pg_query(
             "SELECT qp.user_id, u.handle, u.display_name, qp.contribution
              FROM quest_participants qp
              JOIN users u ON u.id = qp.user_id

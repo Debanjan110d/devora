@@ -25,14 +25,12 @@ export default function SettingsPage() {
   const [newTokenName, setNewTokenName] = useState('VS Code');
   const [createdToken, setCreatedToken] = useState('');
 
-  // MFA state
   const [mfaSetup, setMfaSetup] = useState(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState([]);
   const [disableInput, setDisableInput] = useState('');
 
-  // Password state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
@@ -207,37 +205,55 @@ export default function SettingsPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">Account &amp; Security</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-eyebrow)]">
+          Account &amp; Security
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)]">
           Preferences, MFA &amp; IDE Tokens
         </h1>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</div>
+        <div
+          style={{
+            backgroundColor: 'var(--error-bg)',
+            borderColor: 'var(--error-border)',
+            color: 'var(--error-text)'
+          }}
+          className="rounded-xl border p-3 text-sm"
+        >
+          {error}
+        </div>
       )}
       {message && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
+        <div
+          style={{
+            backgroundColor: 'var(--emerald-bg)',
+            borderColor: 'var(--emerald-border)',
+            color: 'var(--emerald-text)'
+          }}
+          className="rounded-xl border p-3 text-sm"
+        >
           {message}
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-5 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
-        <h2 className="text-base font-semibold text-white">Profile &amp; Activity Thresholds</h2>
+      <form onSubmit={handleSave} className="dv-surface space-y-5 rounded-2xl p-6">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">Profile &amp; Activity Thresholds</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Display Name</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Display Name</label>
             <input
               type="text"
               required
               maxLength={64}
               value={form.displayName}
               onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-              className="w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#94A3B8]">
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
               Timezone (7-day change cooldown)
             </label>
             <input
@@ -245,77 +261,81 @@ export default function SettingsPage() {
               required
               value={form.timezone}
               onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-              className="w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Bio</label>
+          <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Bio</label>
           <input
             type="text"
             maxLength={280}
             value={form.bio}
             onChange={(e) => setForm({ ...form, bio: e.target.value })}
-            className="w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+            className="dv-input w-full rounded-lg px-3 py-2 text-sm"
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Min Edits / Day</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Min Edits / Day</label>
             <input
               type="number"
               min={5}
               max={5000}
               value={form.goalMinEdits}
               onChange={(e) => setForm({ ...form, goalMinEdits: e.target.value })}
-              className="font-mono-num w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input font-mono-num w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Min Qualifying Chars / Day</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+              Min Qualifying Chars / Day
+            </label>
             <input
               type="number"
               min={10}
               max={50000}
               value={form.goalMinChars}
               onChange={(e) => setForm({ ...form, goalMinChars: e.target.value })}
-              className="font-mono-num w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input font-mono-num w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Min Modified Files / Day</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+              Min Modified Files / Day
+            </label>
             <input
               type="number"
               min={1}
               max={100}
               value={form.goalMinFiles}
               onChange={(e) => setForm({ ...form, goalMinFiles: e.target.value })}
-              className="font-mono-num w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input font-mono-num w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Profile Visibility</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Profile Visibility</label>
             <select
               value={form.privacyVisibility}
               onChange={(e) => setForm({ ...form, privacyVisibility: e.target.value })}
-              className="w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input w-full rounded-lg px-3 py-2 text-sm"
             >
               <option value="friends">Friends Only (Recommended)</option>
               <option value="public">Public</option>
               <option value="private">Private (Only Me)</option>
             </select>
           </div>
-          <label className="flex items-center gap-2.5 pt-5 text-sm text-[#CBD5E1]">
+          <label className="flex items-center gap-2.5 pt-5 text-sm text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={form.shareLanguages}
               onChange={(e) => setForm({ ...form, shareLanguages: e.target.checked })}
-              className="h-4 w-4 rounded border-[#1E293B]"
+              className="h-4 w-4 rounded border-[var(--border-subtle)]"
             />
             <span>Share programming language breakdown on profile</span>
           </label>
@@ -323,25 +343,27 @@ export default function SettingsPage() {
 
         <button
           type="submit"
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500"
+          className="dv-btn-primary rounded-lg px-4 py-2 text-sm font-semibold"
         >
           Save Settings
         </button>
       </form>
 
-      {/* Multi-Factor Authentication (TOTP) */}
-      <section className="space-y-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
+      <section className="dv-surface space-y-4 rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-            <h2 className="text-base font-semibold text-white">Two-Factor Authentication (TOTP MFA)</h2>
+            <ShieldCheck className="h-4 w-4 text-[var(--accent-goal)]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Two-Factor Authentication (TOTP MFA)
+            </h2>
           </div>
           <span
-            className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${
+            style={
               user?.mfaEnabled
-                ? 'bg-emerald-500/15 text-emerald-300'
-                : 'bg-amber-500/10 text-amber-300'
-            }`}
+                ? { backgroundColor: 'var(--emerald-bg)', color: 'var(--emerald-text)' }
+                : { backgroundColor: 'var(--amber-bg)', color: 'var(--amber-text)' }
+            }
+            className="rounded-md px-2.5 py-0.5 text-xs font-semibold"
           >
             {user?.mfaEnabled ? 'Enabled' : 'Not Enabled'}
           </span>
@@ -349,7 +371,7 @@ export default function SettingsPage() {
 
         {!user?.mfaEnabled && !mfaSetup && (
           <div className="space-y-3">
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[var(--text-muted)]">
               Protect your account with an authenticator app (Google Authenticator, 1Password, Authy). Secrets are
               encrypted at rest with AES-256-GCM.
             </p>
@@ -364,7 +386,7 @@ export default function SettingsPage() {
         )}
 
         {mfaSetup && (
-          <form onSubmit={handleVerifyMfa} className="space-y-4 rounded-xl border border-[#1E293B] bg-[#06090F] p-4">
+          <form onSubmit={handleVerifyMfa} className="dv-well space-y-4 rounded-xl p-4">
             <div className="flex flex-wrap items-center gap-6">
               {qrDataUrl && (
                 <img
@@ -372,12 +394,12 @@ export default function SettingsPage() {
                   alt="Scan this QR code in your authenticator app"
                   width={168}
                   height={168}
-                  className="rounded-lg bg-white p-2"
+                  className="rounded-lg bg-white p-2 shadow-sm"
                 />
               )}
               <div className="space-y-2 text-xs">
-                <p className="font-semibold text-white">Scan QR code or enter manual key:</p>
-                <code className="font-mono-num block rounded bg-[#0D121A] px-2.5 py-1.5 text-amber-300">
+                <p className="font-semibold text-[var(--text-primary)]">Scan QR code or enter manual key:</p>
+                <code className="font-mono-num block rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-2.5 py-1.5 text-[var(--amber-text)]">
                   {mfaSetup.secretBase32}
                 </code>
                 <div className="flex items-center gap-2 pt-2">
@@ -387,11 +409,11 @@ export default function SettingsPage() {
                     placeholder="6-digit code"
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
-                    className="font-mono-num w-36 rounded-lg border border-[#1E293B] bg-[#0D121A] px-3 py-1.5 text-sm text-white"
+                    className="dv-input font-mono-num w-36 rounded-lg px-3 py-1.5 text-sm"
                   />
                   <button
                     type="submit"
-                    className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
+                    className="dv-btn-primary rounded-lg px-3.5 py-1.5 text-xs font-semibold"
                   >
                     Verify &amp; Enable
                   </button>
@@ -402,13 +424,22 @@ export default function SettingsPage() {
         )}
 
         {recoveryCodes.length > 0 && (
-          <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs">
-            <div className="font-semibold text-amber-200">
+          <div
+            style={{
+              backgroundColor: 'var(--amber-bg)',
+              borderColor: 'var(--amber-border)'
+            }}
+            className="space-y-2 rounded-xl border p-4 text-xs"
+          >
+            <div className="font-semibold text-[var(--amber-text)]">
               Single-Use Recovery Codes (Save these now—shown once only):
             </div>
             <div className="font-mono-num grid grid-cols-2 gap-2 sm:grid-cols-4">
               {recoveryCodes.map((c) => (
-                <div key={c} className="rounded bg-[#06090F] px-2.5 py-1 text-center text-white">
+                <div
+                  key={c}
+                  className="dv-well rounded px-2.5 py-1 text-center text-[var(--text-primary)]"
+                >
                   {c}
                 </div>
               ))}
@@ -424,11 +455,12 @@ export default function SettingsPage() {
               placeholder="Current password or 6-digit code"
               value={disableInput}
               onChange={(e) => setDisableInput(e.target.value)}
-              className="w-64 rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-1.5 text-xs text-white"
+              className="dv-input w-64 rounded-lg px-3 py-1.5 text-xs"
             />
             <button
               type="submit"
-              className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-medium text-red-300 hover:bg-red-500/10"
+              style={{ borderColor: 'var(--error-border)', color: 'var(--error-text)' }}
+              className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:opacity-90"
             >
               Disable MFA
             </button>
@@ -436,29 +468,28 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {/* Password (Argon2id) */}
-      <section className="space-y-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
+      <section className="dv-surface space-y-4 rounded-2xl p-6">
         <div className="flex items-center gap-2">
-          <Lock className="h-4 w-4 text-sky-400" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-white">
+          <Lock className="h-4 w-4 text-[var(--accent-indigo)]" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
             {user?.hasPassword ? 'Change Password' : 'Set Account Password'}
           </h2>
         </div>
         <form onSubmit={handleChangePassword} className="flex flex-wrap items-end gap-3">
           {user?.hasPassword && (
             <div>
-              <label className="mb-1 block text-xs text-[#94A3B8]">Current Password</label>
+              <label className="mb-1 block text-xs text-[var(--text-muted)]">Current Password</label>
               <input
                 type="password"
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+                className="dv-input rounded-lg px-3 py-2 text-sm"
               />
             </div>
           )}
           <div>
-            <label className="mb-1 block text-xs text-[#94A3B8]">New Password (10+ chars)</label>
+            <label className="mb-1 block text-xs text-[var(--text-muted)]">New Password (10+ chars)</label>
             <input
               type="password"
               required
@@ -466,23 +497,22 @@ export default function SettingsPage() {
               maxLength={128}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input rounded-lg px-3 py-2 text-sm"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg border border-[#1E293B] bg-[#141C28] px-4 py-2 text-xs font-semibold text-white hover:border-[#334155]"
+            className="dv-btn-secondary rounded-lg px-4 py-2 text-xs font-semibold"
           >
             Update Password
           </button>
         </form>
       </section>
 
-      {/* IDE API Tokens */}
-      <section className="space-y-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
+      <section className="dv-surface space-y-4 rounded-2xl p-6">
         <div className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-amber-400" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-white">Connected IDE Tokens</h2>
+          <KeyRound className="h-4 w-4 text-[var(--accent-streak)]" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">Connected IDE Tokens</h2>
         </div>
 
         <form onSubmit={handleCreateToken} className="flex flex-wrap gap-2">
@@ -492,7 +522,7 @@ export default function SettingsPage() {
             value={newTokenName}
             onChange={(e) => setNewTokenName(e.target.value)}
             placeholder="Device label (e.g. Work Laptop)"
-            className="rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+            className="dv-input rounded-lg px-3 py-2 text-sm"
           />
           <button
             type="submit"
@@ -503,9 +533,16 @@ export default function SettingsPage() {
         </form>
 
         {createdToken && (
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+          <div
+            style={{
+              backgroundColor: 'var(--emerald-bg)',
+              borderColor: 'var(--emerald-border)',
+              color: 'var(--emerald-text)'
+            }}
+            className="rounded-lg border p-3 text-xs"
+          >
             Copy this token now (it will not be shown again):{' '}
-            <code className="font-mono break-all text-white">{createdToken}</code>
+            <code className="font-mono break-all text-[var(--text-primary)]">{createdToken}</code>
           </div>
         )}
 
@@ -513,18 +550,18 @@ export default function SettingsPage() {
           {tokens.map((t) => (
             <div
               key={t.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#06090F] px-4 py-2.5 text-sm"
+              className="dv-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm"
             >
               <div>
-                <span className="font-medium text-white">{t.name}</span>{' '}
-                <span className="text-xs text-[#94A3B8]">({t.editor})</span>
-                {t.revokedAt && <span className="ml-2 text-xs text-red-400">Revoked</span>}
+                <span className="font-medium text-[var(--text-primary)]">{t.name}</span>{' '}
+                <span className="text-xs text-[var(--text-muted)]">({t.editor})</span>
+                {t.revokedAt && <span className="ml-2 text-xs text-[var(--error-text)]">Revoked</span>}
               </div>
               {!t.revokedAt && (
                 <button
                   type="button"
                   onClick={() => handleRevoke(t.id)}
-                  className="rounded-lg border border-[#1E293B] px-2.5 py-1 text-xs text-[#94A3B8] hover:border-red-500/40 hover:text-red-300"
+                  className="dv-btn-secondary rounded-lg px-2.5 py-1 text-xs"
                 >
                   Revoke
                 </button>
@@ -534,25 +571,24 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* Security Audit Log */}
-      <section className="space-y-3 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
+      <section className="dv-surface space-y-3 rounded-2xl p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-white">Recent Security Activity</h2>
-          <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#94A3B8]">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">Recent Security Activity</h2>
+          <span className="font-mono-num text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Role: {user?.role || 'member'}
           </span>
         </div>
         {auditLogs.length === 0 ? (
-          <p className="text-xs text-[#94A3B8]">No audit entries recorded yet.</p>
+          <p className="text-xs text-[var(--text-muted)]">No audit entries recorded yet.</p>
         ) : (
-          <div className="divide-y divide-[#1E293B] rounded-xl border border-[#1E293B] bg-[#06090F]">
+          <div className="dv-well divide-y divide-[var(--border-subtle)] rounded-xl">
             {auditLogs.map((log) => (
               <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
                 <div>
-                  <span className="font-mono-num font-semibold text-sky-300">{log.eventType}</span>
-                  {log.actorIp && <span className="ml-2 text-[#94A3B8]">from {log.actorIp}</span>}
+                  <span className="font-mono-num font-semibold text-[var(--sky-text)]">{log.eventType}</span>
+                  {log.actorIp && <span className="ml-2 text-[var(--text-muted)]">from {log.actorIp}</span>}
                 </div>
-                <span className="font-mono-num text-[#94A3B8]">
+                <span className="font-mono-num text-[var(--text-muted)]">
                   {new Date(log.createdAt).toLocaleString()}
                 </span>
               </div>
@@ -561,14 +597,13 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {/* Data Sovereignty */}
-      <section className="space-y-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
-        <h2 className="text-base font-semibold text-white">Data Export &amp; Account Deletion</h2>
+      <section className="dv-surface space-y-4 rounded-2xl p-6">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">Data Export &amp; Account Deletion</h2>
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#1E293B] bg-[#06090F] px-4 py-2 text-sm font-medium text-white hover:border-[#334155]"
+            className="dv-btn-secondary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>Export My Data (JSON)</span>
@@ -578,7 +613,8 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-red-500/40 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-500/10"
+              style={{ borderColor: 'var(--error-border)', color: 'var(--error-text)' }}
+              className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:opacity-90"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               <span>Delete Account</span>
@@ -595,7 +631,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="rounded-lg border border-[#1E293B] px-3 py-2 text-sm text-[#94A3B8]"
+                className="dv-btn-secondary rounded-lg px-3 py-2 text-sm"
               >
                 Cancel
               </button>

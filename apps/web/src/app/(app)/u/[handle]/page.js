@@ -26,15 +26,15 @@ export default function ProfilePage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
       {loading ? (
-        <div className="h-40 animate-pulse rounded-2xl border border-[#1E293B] bg-[#0D121A]" />
+        <div className="dv-surface h-40 animate-pulse rounded-2xl" />
       ) : error ? (
-        <div className="space-y-3 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-8 text-center">
-          <Lock className="mx-auto h-6 w-6 text-[#94A3B8]" aria-hidden="true" />
-          <h1 className="text-lg font-semibold text-white">Profile Unavailable</h1>
-          <p className="text-sm text-[#94A3B8]">{error}</p>
+        <div className="dv-surface space-y-3 rounded-2xl p-8 text-center">
+          <Lock className="mx-auto h-6 w-6 text-[var(--text-muted)]" aria-hidden="true" />
+          <h1 className="text-lg font-semibold text-[var(--text-primary)]">Profile Unavailable</h1>
+          <p className="text-sm text-[var(--text-muted)]">{error}</p>
           <Link
             href="/dashboard"
-            className="inline-block rounded-lg border border-[#1E293B] px-4 py-2 text-sm text-white hover:bg-[#141C28]"
+            className="dv-btn-secondary inline-block rounded-lg px-4 py-2 text-sm font-medium"
           >
             Back to Dashboard
           </Link>
@@ -42,55 +42,63 @@ export default function ProfilePage() {
       ) : (
         profile && (
           <>
-            <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
+            <section className="dv-surface flex flex-wrap items-start justify-between gap-4 rounded-2xl p-6">
               <div className="space-y-1.5">
-                <h1 className="text-2xl font-bold text-white">{profile.displayName}</h1>
-                <p className="text-sm text-[#94A3B8]">@{profile.handle}</p>
-                {profile.bio && <p className="pt-1 text-sm text-[#CBD5E1]">{profile.bio}</p>}
+                <h1 className="text-2xl font-bold text-[var(--text-primary)]">{profile.displayName}</h1>
+                <p className="text-sm text-[var(--text-muted)]">@{profile.handle}</p>
+                {profile.bio && <p className="pt-1 text-sm text-[var(--text-secondary)]">{profile.bio}</p>}
               </div>
 
               <div className="flex gap-3">
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-right">
-                  <div className="text-[11px] uppercase tracking-wider text-amber-300">Streak</div>
-                  <div className="font-mono-num flex items-center justify-end gap-1 text-xl font-bold text-white">
-                    <Flame className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <div
+                  style={{
+                    backgroundColor: 'var(--amber-bg)',
+                    borderColor: 'var(--amber-border)'
+                  }}
+                  className="rounded-xl border px-4 py-2 text-right"
+                >
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--amber-text)]">Streak</div>
+                  <div className="font-mono-num flex items-center justify-end gap-1 text-xl font-bold text-[var(--text-primary)]">
+                    <Flame className="h-4 w-4 text-[var(--accent-streak)]" aria-hidden="true" />
                     {profile.currentStreak}d
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#1E293B] bg-[#06090F] px-4 py-2 text-right">
-                  <div className="text-[11px] uppercase tracking-wider text-[#94A3B8]">Best / Total</div>
-                  <div className="font-mono-num text-xl font-bold text-white">
+                <div className="dv-well rounded-xl px-4 py-2 text-right">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Best / Total</div>
+                  <div className="font-mono-num text-xl font-bold text-[var(--text-primary)]">
                     {profile.longestStreak}d / {profile.totalQualifyingDays}d
                   </div>
                 </div>
               </div>
             </section>
 
-            <section className="space-y-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
-              <h2 className="text-base font-semibold text-white">Last 30 Days Consistency</h2>
+            <section className="dv-surface space-y-4 rounded-2xl p-6">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">Last 30 Days Consistency</h2>
               {profile.recentDays.length === 0 ? (
-                <p className="text-sm text-[#94A3B8]">No recent activity synced.</p>
+                <p className="text-sm text-[var(--text-muted)]">No recent activity synced.</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {profile.recentDays.map((d) => (
                     <div
                       key={d.localDate}
                       title={`${d.localDate}: ${d.editEventCount} edits`}
-                      className={`h-5 w-5 rounded border ${
-                        d.goalMet
-                          ? 'border-emerald-500 bg-emerald-500/75'
-                          : 'border-[#1E293B] bg-[#141C28]'
-                      }`}
+                      style={{
+                        backgroundColor: d.goalMet ? 'var(--heatmap-3)' : 'var(--heatmap-0)',
+                        borderColor: d.goalMet ? 'var(--heatmap-3-border)' : 'var(--heatmap-0-border)'
+                      }}
+                      className="h-5 w-5 rounded border"
                     />
                   ))}
                 </div>
               )}
             </section>
 
-            <section className="space-y-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6">
-              <h2 className="text-base font-semibold text-white">Languages (30d)</h2>
+            <section className="dv-surface space-y-4 rounded-2xl p-6">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">Languages (30d)</h2>
               {profile.languages === null ? (
-                <p className="text-sm text-[#94A3B8]">This developer chose not to share language breakdowns.</p>
+                <p className="text-sm text-[var(--text-muted)]">
+                  This developer chose not to share language breakdowns.
+                </p>
               ) : (
                 <LanguageBars languages={profile.languages} />
               )}

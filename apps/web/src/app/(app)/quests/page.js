@@ -64,29 +64,39 @@ export default function QuestsPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">Co-Op Challenges</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">Friend Quests &amp; Group Competitions</h1>
-        <p className="mt-1 text-sm text-[#94A3B8]">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-eyebrow)]">
+          Co-Op Challenges
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          Friend Quests &amp; Group Competitions
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
           Team up with friends on shared 7-day coding goals. Progress updates automatically as teammates sync activity.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</div>
+        <div
+          style={{
+            backgroundColor: 'var(--error-bg)',
+            borderColor: 'var(--error-border)',
+            color: 'var(--error-text)'
+          }}
+          className="rounded-xl border p-3 text-sm"
+        >
+          {error}
+        </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <form
-          onSubmit={handleCreate}
-          className="space-y-4 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6 lg:col-span-4"
-        >
+        <form onSubmit={handleCreate} className="dv-surface space-y-4 rounded-2xl p-6 lg:col-span-4">
           <div className="flex items-center gap-2">
-            <Swords className="h-4 w-4 text-amber-400" aria-hidden="true" />
-            <h2 className="text-base font-semibold text-white">Start a 7-Day Quest</h2>
+            <Swords className="h-4 w-4 text-[var(--accent-streak)]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">Start a 7-Day Quest</h2>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Quest Title</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Quest Title</label>
             <input
               type="text"
               required
@@ -94,38 +104,38 @@ export default function QuestsPage() {
               placeholder="e.g. Python Consistency Week"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+              className="dv-input w-full rounded-lg px-3 py-2 text-sm"
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Goal Type</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Goal Type</label>
               <select
                 value={goalType}
                 onChange={(e) => setGoalType(e.target.value)}
-                className="w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+                className="dv-input w-full rounded-lg px-3 py-2 text-sm"
               >
                 <option value="qualifying_days">Qualifying Days</option>
                 <option value="edits">Meaningful Edits</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#94A3B8]">Group Target</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Group Target</label>
               <input
                 type="number"
                 min={1}
                 max={100000}
                 value={targetValue}
                 onChange={(e) => setTargetValue(e.target.value)}
-                className="font-mono-num w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+                className="dv-input font-mono-num w-full rounded-lg px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           {goalType === 'edits' && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#94A3B8]">
+              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
                 Optional Language Filter (e.g. rust, python)
               </label>
               <input
@@ -134,14 +144,14 @@ export default function QuestsPage() {
                 placeholder="All languages"
                 value={languageFilter}
                 onChange={(e) => setLanguageFilter(e.target.value)}
-                className="w-full rounded-lg border border-[#1E293B] bg-[#06090F] px-3 py-2 text-sm text-white"
+                className="dv-input w-full rounded-lg px-3 py-2 text-sm"
               />
             </div>
           )}
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500"
+            className="dv-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Create Friend Quest</span>
@@ -150,28 +160,34 @@ export default function QuestsPage() {
 
         <section className="space-y-4 lg:col-span-8">
           {loading ? (
-            <div className="h-40 animate-pulse rounded-2xl border border-[#1E293B] bg-[#0D121A]" />
+            <div className="dv-surface h-40 animate-pulse rounded-2xl" />
           ) : quests.length === 0 ? (
-            <div className="rounded-2xl border border-[#1E293B] bg-[#0D121A] p-6 text-sm text-[#94A3B8]">
+            <div className="dv-surface rounded-2xl p-6 text-sm text-[var(--text-muted)]">
               No quests yet. Create one and invite friends to collaborate toward a weekly milestone.
             </div>
           ) : (
             quests.map((q) => {
               const pct = Math.min(100, Math.round((q.totalProgress / Math.max(1, q.targetValue)) * 100));
               return (
-                <div key={q.id} className="space-y-3 rounded-2xl border border-[#1E293B] bg-[#0D121A] p-5">
+                <div key={q.id} className="dv-surface space-y-3 rounded-2xl p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-semibold text-white">{q.title}</h3>
+                        <h3 className="text-base font-semibold text-[var(--text-primary)]">{q.title}</h3>
                         {q.completed && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-400">
+                          <span
+                            style={{
+                              backgroundColor: 'var(--emerald-bg)',
+                              color: 'var(--emerald-text)'
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold"
+                          >
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Completed
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#94A3B8]">
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                         {q.startsOn} to {q.endsOn} · Target: {q.targetValue}{' '}
                         {q.goalType === 'qualifying_days' ? 'qualifying days' : 'edits'}
                         {q.languageFilter ? ` (${q.languageFilter})` : ''}
@@ -191,14 +207,18 @@ export default function QuestsPage() {
 
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="text-[#94A3B8]">Group Progress</span>
-                      <span className="font-mono-num text-[#F1F5F9]">
+                      <span className="text-[var(--text-muted)]">Group Progress</span>
+                      <span className="font-mono-num text-[var(--text-primary)]">
                         {q.totalProgress} / {q.targetValue} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#141C28]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                       <div
-                        className={`h-full rounded-full ${q.completed ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                        className={`h-full rounded-full ${
+                          q.completed
+                            ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                            : 'bg-gradient-to-r from-amber-500 to-orange-400'
+                        }`}
                         style={{ width: `${Math.max(3, pct)}%` }}
                       />
                     </div>
@@ -208,7 +228,7 @@ export default function QuestsPage() {
                     {q.participants.map((p) => (
                       <span
                         key={p.userId}
-                        className="font-mono-num rounded-md border border-[#1E293B] bg-[#06090F] px-2.5 py-1 text-xs text-[#CBD5E1]"
+                        className="dv-well font-mono-num rounded-md px-2.5 py-1 text-xs text-[var(--text-secondary)]"
                       >
                         @{p.handle}: {p.contribution}
                       </span>

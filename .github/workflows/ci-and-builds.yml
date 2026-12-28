@@ -99,7 +99,7 @@ jobs:
       - name: Prebuild Android Project
         working-directory: apps/mobile
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://devora-debanjangamedu-gmailcoms-projects.vercel.app' }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://devora-ochre-five.vercel.app' }}
         run: npx --yes expo prebuild --platform android --non-interactive
 
       - name: Assemble Android APK
