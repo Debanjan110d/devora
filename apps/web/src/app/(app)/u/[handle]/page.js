@@ -24,7 +24,7 @@ export default function ProfilePage() {
   }, [handle]);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-[1360px] space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       {loading ? (
         <div className="dv-surface h-40 animate-pulse rounded-2xl" />
       ) : error ? (

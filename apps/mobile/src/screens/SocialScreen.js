@@ -65,20 +65,20 @@ export default function SocialScreen({ leaderboard, feed, onReact }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0F14' },
+  container: { flex: 1, backgroundColor: '#141413' },
   content: { padding: 16, gap: 14 },
-  eyebrow: { fontSize: 11, fontWeight: '700', color: '#F59E0B', letterSpacing: 1 },
-  title: { fontSize: 22, fontWeight: '700', color: '#FFFFFF', marginBottom: 4 },
-  card: { backgroundColor: '#11161D', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, padding: 16, gap: 10 },
-  cardLabel: { fontSize: 11, fontWeight: '700', color: '#9CA3AF', letterSpacing: 0.8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#1F2937' },
+  eyebrow: { fontSize: 11, fontWeight: '700', color: '#9E998F', letterSpacing: 1.2 },
+  title: { fontSize: 22, fontWeight: '700', color: '#EAE7DF', marginBottom: 4 },
+  card: { backgroundColor: '#202020', borderWidth: 1, borderColor: '#2E2D2B', borderRadius: 14, padding: 16, gap: 10 },
+  cardLabel: { fontSize: 11, fontWeight: '700', color: '#9E998F', letterSpacing: 0.8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#2E2D2B' },
   rank: { fontSize: 14, fontWeight: '700', color: '#FBBF24', width: 28 },
-  itemTitle: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
-  muted: { fontSize: 12, color: '#9CA3AF', fontWeight: '400' },
-  daysBadge: { fontSize: 14, fontWeight: '700', color: '#10B981' },
-  feedItem: { gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#1F2937' },
+  itemTitle: { fontSize: 14, fontWeight: '600', color: '#EAE7DF' },
+  muted: { fontSize: 12, color: '#9E998F', fontWeight: '400' },
+  daysBadge: { fontSize: 14, fontWeight: '700', color: '#34D399' },
+  feedItem: { gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#2E2D2B' },
   actions: { flexDirection: 'row', gap: 8 },
-  reactBtn: { borderWidth: 1, borderColor: '#1F2937', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5 },
-  reactActive: { borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.15)' },
-  reactText: { fontSize: 12, color: '#E5E7EB', fontWeight: '500' }
+  reactBtn: { borderWidth: 1, borderColor: '#353431', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5 },
+  reactActive: { borderColor: '#34D399', backgroundColor: 'rgba(16,185,129,0.15)' },
+  reactText: { fontSize: 12, color: '#EAE7DF', fontWeight: '500' }
 });

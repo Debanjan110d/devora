@@ -4,8 +4,12 @@
     "slug": "devora-mobile",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
     "scheme": "devora",
+    "splash": {
+      "backgroundColor": "#202020"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "dev.devora.mobile"
@@ -13,7 +17,8 @@
     "android": {
       "package": "dev.devora.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#0B0F14"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#202020"
       }
     },
     "plugins": [

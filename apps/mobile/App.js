@@ -173,20 +173,20 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0B0F14' },
+  root: { flex: 1, backgroundColor: '#141413' },
   body: { flex: 1 },
-  authRoot: { flex: 1, backgroundColor: '#0B0F14', justifyContent: 'center', padding: 20 },
-  authCard: { backgroundColor: '#11161D', borderWidth: 1, borderColor: '#1F2937', borderRadius: 14, padding: 20, gap: 12 },
-  eyebrow: { fontSize: 11, fontWeight: '700', color: '#F59E0B', letterSpacing: 1 },
-  title: { fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
-  muted: { fontSize: 13, color: '#9CA3AF' },
-  input: { backgroundColor: '#0B0F14', borderWidth: 1, borderColor: '#1F2937', borderRadius: 8, padding: 12, color: '#FFFFFF' },
-  errorText: { fontSize: 12, color: '#F87171' },
-  primaryBtn: { backgroundColor: '#10B981', borderRadius: 8, paddingVertical: 12, alignItems: 'center' },
-  primaryBtnText: { color: '#0B0F14', fontWeight: '700', fontSize: 14 },
-  tabBar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#1F2937', backgroundColor: '#0E1319', padding: 8, gap: 8 },
+  authRoot: { flex: 1, backgroundColor: '#EAE7DF', justifyContent: 'center', padding: 20 },
+  authCard: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D6D1C6', borderRadius: 16, padding: 22, gap: 12 },
+  eyebrow: { fontSize: 11, fontWeight: '700', color: '#77736C', letterSpacing: 1.4 },
+  title: { fontSize: 22, fontWeight: '700', color: '#202020' },
+  muted: { fontSize: 13, color: '#77736C' },
+  input: { backgroundColor: '#F4F1EA', borderWidth: 1, borderColor: '#D6D1C6', borderRadius: 10, padding: 12, color: '#202020' },
+  errorText: { fontSize: 12, color: '#B91C1C' },
+  primaryBtn: { backgroundColor: '#202020', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  primaryBtnText: { color: '#EAE7DF', fontWeight: '700', fontSize: 14 },
+  tabBar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#2E2D2B', backgroundColor: '#1A1A18', padding: 8, gap: 8 },
   tabItem: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
-  tabItemActive: { backgroundColor: '#161C24' },
-  tabText: { fontSize: 13, fontWeight: '600', color: '#9CA3AF' },
-  tabTextActive: { color: '#FFFFFF' }
+  tabItemActive: { backgroundColor: '#202020' },
+  tabText: { fontSize: 13, fontWeight: '600', color: '#9E998F' },
+  tabTextActive: { color: '#EAE7DF' }
 });

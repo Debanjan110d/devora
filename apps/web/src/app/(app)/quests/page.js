@@ -62,7 +62,7 @@ export default function QuestsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-[1360px] space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-eyebrow)]">
           Co-Op Challenges

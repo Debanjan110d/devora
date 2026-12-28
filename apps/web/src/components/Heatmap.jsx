@@ -18,12 +18,16 @@ export default function Heatmap({ days, endDate, goalMinEdits }) {
   return (
     <div className="min-w-0 space-y-3">
       <div className="min-w-0 max-w-full overflow-x-auto pb-2">
-        <div className="inline-flex gap-1" role="grid" aria-label="365-day coding consistency heatmap">
+        <div
+          className="inline-flex min-w-max gap-1 lg:gap-1.5"
+          role="grid"
+          aria-label="365-day coding consistency heatmap"
+        >
           {weeks.map((week, wi) => (
-            <div key={wi} className="flex flex-col gap-1" role="row">
+            <div key={wi} className="flex flex-col gap-1 lg:gap-1.5" role="row">
               {week.map((cell, di) => {
                 if (!cell) {
-                  return <div key={di} className="h-3 w-3" aria-hidden="true" />;
+                  return <div key={di} className="h-3 w-3 lg:h-3.5 lg:w-3.5 xl:h-4 xl:w-4" aria-hidden="true" />;
                 }
                 return (
                   <button
@@ -33,7 +37,7 @@ export default function Heatmap({ days, endDate, goalMinEdits }) {
                     onFocus={() => setHovered(cell)}
                     aria-label={`${cell.date}: ${cell.editEventCount} edits, goal ${cell.goalMet ? 'met' : 'not met'}`}
                     style={TIER_STYLES[cell.level]}
-                    className="h-3 w-3 rounded-[3px] border transition-transform duration-150 hover:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-400"
+                    className="h-3 w-3 rounded-[3px] border transition-transform duration-150 hover:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--text-primary)] lg:h-3.5 lg:w-3.5 xl:h-4 xl:w-4 xl:rounded-[4px]"
                   />
                 );
               })}

@@ -4,13 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 const THEME_STORAGE_KEY = 'devora_theme';
 const ThemeContext = createContext({
-  theme: 'dark',
+  theme: 'light',
   setTheme: () => {},
   toggleTheme: () => {}
 });
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState('dark');
+  const [theme, setThemeState] = useState('light');
 
   useEffect(() => {
     const attrTheme = document.documentElement.dataset.theme;
@@ -25,17 +25,15 @@ export function ThemeProvider({ children }) {
         setThemeState(saved);
         return;
       }
-      const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
-      const initial = prefersLight ? 'light' : 'dark';
-      document.documentElement.dataset.theme = initial;
-      setThemeState(initial);
+      document.documentElement.dataset.theme = 'light';
+      setThemeState('light');
     } catch {
-      document.documentElement.dataset.theme = 'dark';
+      document.documentElement.dataset.theme = 'light';
     }
   }, []);
 
   const setTheme = useCallback((next) => {
-    const resolved = next === 'light' ? 'light' : 'dark';
+    const resolved = next === 'dark' ? 'dark' : 'light';
     setThemeState(resolved);
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = resolved;
@@ -48,7 +46,7 @@ export function ThemeProvider({ children }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
+    setTheme(theme === 'light' ? 'dark' : 'light');
   }, [theme, setTheme]);
 
   const value = useMemo(

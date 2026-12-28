@@ -1,51 +1,124 @@
 @import "tailwindcss";
 
+/* ============================================================================
+ * Devora Official Brand Tokens
+ * Palette from brand board:
+ *   Charcoal #202020 | Stone #77736C | Warm Ivory #EAE7DF | Surface #FFFFFF
+ * ========================================================================== */
+
 :root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #eae7df;
+  --bg-surface: rgba(255, 255, 255, 0.88);
+  --bg-surface-solid: #ffffff;
+  --bg-well: #f4f1ea;
+  --bg-elevated: #e1ddd3;
+  --bg-nav: rgba(234, 231, 223, 0.86);
+  --brand-primary: #202020;
+  --brand-stone: #77736c;
+  --brand-ivory: #eae7df;
+  --brand-plate-bg: #202020;
+  --brand-plate-fg: #eae7df;
+  --border-subtle: rgba(32, 32, 32, 0.11);
+  --border-hover: rgba(32, 32, 32, 0.30);
+  --text-primary: #202020;
+  --text-secondary: #4a4742;
+  --text-muted: #77736c;
+  --text-eyebrow: #5c574f;
+  --accent-indigo: #202020;
+  --accent-sky: #4a4742;
+  --accent-streak: #b45309;
+  --accent-goal: #15803d;
+  --accent-danger: #b91c1c;
+  --pill-bg: rgba(255, 255, 255, 0.78);
+  --pill-border: rgba(32, 32, 32, 0.14);
+  --pill-text: #202020;
+  --amber-bg: rgba(217, 119, 6, 0.11);
+  --amber-border: rgba(180, 83, 9, 0.28);
+  --amber-text: #92400e;
+  --emerald-bg: rgba(21, 128, 61, 0.10);
+  --emerald-border: rgba(21, 128, 61, 0.28);
+  --emerald-text: #166534;
+  --sky-bg: rgba(32, 32, 32, 0.05);
+  --sky-border: rgba(32, 32, 32, 0.16);
+  --sky-text: #202020;
+  --error-bg: rgba(185, 28, 28, 0.08);
+  --error-border: rgba(185, 28, 28, 0.26);
+  --error-text: #991b1b;
+  --nav-active-bg: linear-gradient(180deg, #ffffff, #f7f5ef);
+  --nav-active-border: rgba(32, 32, 32, 0.20);
+  --cta-bg: linear-gradient(135deg, #202020, #363430);
+  --cta-fg: #ffffff;
+  --shadow-card: 0 1px 2px rgba(32, 32, 32, 0.05), 0 18px 42px -22px rgba(32, 32, 32, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-cta: 0 10px 26px -10px rgba(32, 32, 32, 0.45);
+  --atmosphere-1: radial-gradient(ellipse 90% 58% at 50% -12%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.25) 46%, transparent 74%);
+  --atmosphere-2: radial-gradient(circle 620px at 90% 78%, rgba(119, 115, 108, 0.16), transparent 68%);
+  --atmosphere-3: radial-gradient(circle 500px at 8% 24%, rgba(217, 119, 6, 0.07), transparent 65%);
+  --grid-dot: rgba(32, 32, 32, 0.09);
+  --heatmap-0: #e2ded3;
+  --heatmap-0-border: rgba(32, 32, 32, 0.10);
+  --heatmap-1: #bbf7d0;
+  --heatmap-1-border: #86efac;
+  --heatmap-2: #4ade80;
+  --heatmap-2-border: #22c55e;
+  --heatmap-3: #16a34a;
+  --heatmap-3-border: #15803d;
+  --heatmap-4: #14532d;
+  --heatmap-4-border: #052e16;
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-canvas: #060911;
-  --bg-surface: rgba(13, 18, 31, 0.80);
-  --bg-surface-solid: #0d1322;
-  --bg-well: rgba(6, 9, 17, 0.72);
-  --bg-elevated: #161f33;
-  --bg-nav: rgba(6, 9, 17, 0.78);
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-hover: rgba(129, 140, 248, 0.42);
-  --border-highlight: rgba(255, 255, 255, 0.06);
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-eyebrow: #818cf8;
-  --accent-indigo: #6366f1;
-  --accent-sky: #38bdf8;
+  --bg-canvas: #141413;
+  --bg-surface: rgba(32, 32, 32, 0.86);
+  --bg-surface-solid: #202020;
+  --bg-well: rgba(20, 20, 19, 0.78);
+  --bg-elevated: #2b2a28;
+  --bg-nav: rgba(20, 20, 19, 0.84);
+  --brand-primary: #eae7df;
+  --brand-stone: #9e998f;
+  --brand-ivory: #eae7df;
+  --brand-plate-bg: #eae7df;
+  --brand-plate-fg: #202020;
+  --border-subtle: rgba(234, 231, 223, 0.12);
+  --border-hover: rgba(234, 231, 223, 0.30);
+  --text-primary: #eae7df;
+  --text-secondary: #cbc6bc;
+  --text-muted: #9e998f;
+  --text-eyebrow: #d4cfc4;
+  --accent-indigo: #eae7df;
+  --accent-sky: #cbc6bc;
   --accent-streak: #fbbf24;
   --accent-goal: #34d399;
   --accent-danger: #f87171;
-  --pill-bg: rgba(99, 102, 241, 0.10);
-  --pill-border: rgba(129, 140, 248, 0.25);
-  --pill-text: #c7d2fe;
-  --amber-bg: rgba(245, 158, 11, 0.10);
+  --pill-bg: rgba(234, 231, 223, 0.08);
+  --pill-border: rgba(234, 231, 223, 0.20);
+  --pill-text: #eae7df;
+  --amber-bg: rgba(245, 158, 11, 0.12);
   --amber-border: rgba(245, 158, 11, 0.30);
   --amber-text: #fcd34d;
-  --emerald-bg: rgba(16, 185, 129, 0.11);
+  --emerald-bg: rgba(16, 185, 129, 0.12);
   --emerald-border: rgba(16, 185, 129, 0.32);
   --emerald-text: #6ee7b7;
-  --sky-bg: rgba(56, 189, 248, 0.10);
-  --sky-border: rgba(56, 189, 248, 0.28);
-  --sky-text: #7dd3fc;
-  --error-bg: rgba(239, 68, 68, 0.10);
-  --error-border: rgba(239, 68, 68, 0.32);
+  --sky-bg: rgba(234, 231, 223, 0.07);
+  --sky-border: rgba(234, 231, 223, 0.18);
+  --sky-text: #eae7df;
+  --error-bg: rgba(239, 68, 68, 0.11);
+  --error-border: rgba(239, 68, 68, 0.30);
   --error-text: #fca5a5;
-  --nav-active-bg: linear-gradient(180deg, rgba(99, 102, 241, 0.20), rgba(59, 130, 246, 0.10));
-  --nav-active-border: rgba(129, 140, 248, 0.34);
-  --shadow-card: 0 14px 36px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-cta: 0 8px 24px -8px rgba(79, 70, 229, 0.55);
-  --atmosphere-1: radial-gradient(ellipse 80% 50% at 50% -12%, rgba(99, 102, 241, 0.22), rgba(56, 189, 248, 0.10) 48%, transparent 74%);
-  --atmosphere-2: radial-gradient(circle 540px at 88% 72%, rgba(16, 185, 129, 0.09), transparent 68%);
-  --atmosphere-3: radial-gradient(circle 460px at 10% 24%, rgba(245, 158, 11, 0.06), transparent 65%);
-  --grid-dot: rgba(148, 163, 184, 0.11);
-  --heatmap-0: #141c2e;
-  --heatmap-0-border: rgba(148, 163, 184, 0.16);
+  --nav-active-bg: linear-gradient(180deg, rgba(234, 231, 223, 0.14), rgba(234, 231, 223, 0.06));
+  --nav-active-border: rgba(234, 231, 223, 0.26);
+  --cta-bg: linear-gradient(135deg, #eae7df, #ffffff);
+  --cta-fg: #202020;
+  --shadow-card: 0 18px 42px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-cta: 0 10px 26px -10px rgba(0, 0, 0, 0.6);
+  --atmosphere-1: radial-gradient(ellipse 88% 55% at 50% -12%, rgba(234, 231, 223, 0.11), rgba(119, 115, 108, 0.06) 46%, transparent 74%);
+  --atmosphere-2: radial-gradient(circle 560px at 88% 74%, rgba(16, 185, 129, 0.07), transparent 68%);
+  --atmosphere-3: radial-gradient(circle 480px at 10% 24%, rgba(245, 158, 11, 0.06), transparent 65%);
+  --grid-dot: rgba(234, 231, 223, 0.08);
+  --heatmap-0: #292826;
+  --heatmap-0-border: rgba(234, 231, 223, 0.12);
   --heatmap-1: #064e3b;
   --heatmap-1-border: #065f46;
   --heatmap-2: #047857;
@@ -54,61 +127,6 @@
   --heatmap-3-border: #34d399;
   --heatmap-4: #34d399;
   --heatmap-4-border: #6ee7b7;
-}
-
-[data-theme="light"] {
-  color-scheme: light;
-  --bg-canvas: #f4f7fc;
-  --bg-surface: rgba(255, 255, 255, 0.86);
-  --bg-surface-solid: #ffffff;
-  --bg-well: #f1f5f9;
-  --bg-elevated: #e8eef7;
-  --bg-nav: rgba(248, 250, 252, 0.86);
-  --border-subtle: rgba(15, 23, 42, 0.10);
-  --border-hover: rgba(79, 70, 229, 0.36);
-  --border-highlight: rgba(255, 255, 255, 0.95);
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --text-eyebrow: #4f46e5;
-  --accent-indigo: #4f46e5;
-  --accent-sky: #0284c7;
-  --accent-streak: #d97706;
-  --accent-goal: #059669;
-  --accent-danger: #dc2626;
-  --pill-bg: rgba(79, 70, 229, 0.08);
-  --pill-border: rgba(79, 70, 229, 0.22);
-  --pill-text: #4338ca;
-  --amber-bg: rgba(245, 158, 11, 0.11);
-  --amber-border: rgba(217, 119, 6, 0.28);
-  --amber-text: #b45309;
-  --emerald-bg: rgba(16, 185, 129, 0.11);
-  --emerald-border: rgba(5, 150, 105, 0.28);
-  --emerald-text: #047857;
-  --sky-bg: rgba(14, 165, 233, 0.10);
-  --sky-border: rgba(2, 132, 199, 0.25);
-  --sky-text: #0369a1;
-  --error-bg: rgba(239, 68, 68, 0.09);
-  --error-border: rgba(220, 38, 38, 0.28);
-  --error-text: #b91c1c;
-  --nav-active-bg: linear-gradient(180deg, rgba(79, 70, 229, 0.12), rgba(59, 130, 246, 0.06));
-  --nav-active-border: rgba(79, 70, 229, 0.26);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -14px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-cta: 0 8px 20px -6px rgba(79, 70, 229, 0.35);
-  --atmosphere-1: radial-gradient(ellipse 85% 52% at 50% -10%, rgba(99, 102, 241, 0.15), rgba(56, 189, 248, 0.10) 46%, transparent 74%);
-  --atmosphere-2: radial-gradient(circle 540px at 88% 72%, rgba(16, 185, 129, 0.09), transparent 68%);
-  --atmosphere-3: radial-gradient(circle 460px at 10% 24%, rgba(245, 158, 11, 0.07), transparent 65%);
-  --grid-dot: rgba(15, 23, 42, 0.07);
-  --heatmap-0: #e2e8f0;
-  --heatmap-0-border: rgba(15, 23, 42, 0.10);
-  --heatmap-1: #a7f3d0;
-  --heatmap-1-border: #6ee7b7;
-  --heatmap-2: #34d399;
-  --heatmap-2-border: #10b981;
-  --heatmap-3: #10b981;
-  --heatmap-3-border: #059669;
-  --heatmap-4: #059669;
-  --heatmap-4-border: #047857;
 }
 
 body {
@@ -130,8 +148,8 @@ body {
   z-index: 0;
   background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
   background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse 85% 65% at 50% 10%, #000 35%, transparent 90%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 10%, #000 35%, transparent 90%);
+  mask-image: radial-gradient(ellipse 88% 68% at 50% 8%, #000 35%, transparent 92%);
+  -webkit-mask-image: radial-gradient(ellipse 88% 68% at 50% 8%, #000 35%, transparent 92%);
 }
 
 .dv-surface {
@@ -153,7 +171,7 @@ body {
 }
 
 .dv-input {
-  background-color: var(--bg-well);
+  background-color: var(--bg-surface-solid);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
   transition: border-color 150ms ease, background-color 150ms ease;
@@ -166,18 +184,18 @@ body {
 
 .dv-input:focus {
   outline: none;
-  border-color: var(--accent-indigo);
+  border-color: var(--text-primary);
 }
 
 .dv-btn-primary {
-  background-image: linear-gradient(135deg, #4f46e5, #2563eb);
-  color: #ffffff;
+  background-image: var(--cta-bg);
+  color: var(--cta-fg);
   box-shadow: var(--shadow-cta);
   transition: transform 120ms ease, filter 150ms ease, opacity 150ms ease;
 }
 
 .dv-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
 }
 
 .dv-btn-secondary {
@@ -193,7 +211,7 @@ body {
 }
 
 .dv-title-gradient {
-  background-image: linear-gradient(135deg, var(--accent-indigo), var(--accent-sky) 55%, var(--accent-goal));
+  background-image: linear-gradient(120deg, var(--text-primary) 15%, var(--brand-stone) 62%, var(--accent-streak));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

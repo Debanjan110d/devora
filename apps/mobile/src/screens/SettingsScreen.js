@@ -67,17 +67,17 @@ export default function SettingsScreen({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0F14' },
+  container: { flex: 1, backgroundColor: '#141413' },
   content: { padding: 16, gap: 16 },
-  eyebrow: { fontSize: 11, fontWeight: '700', color: '#9CA3AF', letterSpacing: 1 },
-  title: { fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
-  card: { backgroundColor: '#11161D', borderWidth: 1, borderColor: '#1F2937', borderRadius: 12, padding: 16, gap: 10 },
-  cardLabel: { fontSize: 11, fontWeight: '700', color: '#9CA3AF', letterSpacing: 0.8 },
-  itemTitle: { fontSize: 14, color: '#E5E7EB', flex: 1, paddingRight: 12 },
-  muted: { fontSize: 12, color: '#9CA3AF' },
+  eyebrow: { fontSize: 11, fontWeight: '700', color: '#9E998F', letterSpacing: 1.2 },
+  title: { fontSize: 22, fontWeight: '700', color: '#EAE7DF' },
+  card: { backgroundColor: '#202020', borderWidth: 1, borderColor: '#2E2D2B', borderRadius: 14, padding: 16, gap: 10 },
+  cardLabel: { fontSize: 11, fontWeight: '700', color: '#9E998F', letterSpacing: 0.8 },
+  itemTitle: { fontSize: 14, color: '#EAE7DF', flex: 1, paddingRight: 12 },
+  muted: { fontSize: 12, color: '#9E998F' },
   toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
-  primaryBtn: { backgroundColor: '#10B981', borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
-  primaryBtnText: { color: '#0B0F14', fontWeight: '700', fontSize: 13 },
-  signOutBtn: { borderWidth: 1, borderColor: '#7F1D1D', borderRadius: 8, paddingVertical: 10, alignItems: 'center', marginTop: 4 },
+  primaryBtn: { backgroundColor: '#EAE7DF', borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  primaryBtnText: { color: '#202020', fontWeight: '700', fontSize: 13 },
+  signOutBtn: { borderWidth: 1, borderColor: '#7F1D1D', borderRadius: 10, paddingVertical: 10, alignItems: 'center', marginTop: 4 },
   signOutText: { color: '#FCA5A5', fontWeight: '600', fontSize: 13 }
 });

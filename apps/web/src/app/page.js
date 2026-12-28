@@ -1,612 +1,403 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import Link from 'next/link';
 import {
-  ChevronDown,
+  ArrowRight,
+  CheckCircle2,
   Code2,
-  Eye,
-  EyeOff,
+  Coffee,
+  Download,
   Flame,
   Github,
+  KeyRound,
   Lock,
   ShieldCheck,
+  Sparkles,
   Users
 } from 'lucide-react';
 import { useAuth } from '../components/AuthContext';
-import ThemeToggle from '../components/ThemeToggle';
-import { api } from '../lib/api';
+import DevoraLogo from '../components/DevoraLogo';
+import DownloadsGrid from '../components/DownloadsGrid';
+import { ChaiSupportModal, GITHUB_REPO_URL } from '../components/EcosystemBadges';
+import PublicHeader from '../components/PublicHeader';
 
-const SAMPLE_PREVIEW_DAYS = [
-  { day: 'Mon', edits: 42, met: true },
-  { day: 'Tue', edits: 65, met: true },
-  { day: 'Wed', edits: 38, met: true },
-  { day: 'Thu', edits: 84, met: true },
-  { day: 'Fri', edits: 51, met: true },
-  { day: 'Sat', edits: 14, met: false },
-  { day: 'Sun', edits: 49, met: true }
+const SAMPLE_WEEK = [
+  { day: 'Mon', edits: 42, chars: 680, met: true },
+  { day: 'Tue', edits: 65, chars: 1120, met: true },
+  { day: 'Wed', edits: 38, chars: 510, met: true },
+  { day: 'Thu', edits: 84, chars: 1490, met: true },
+  { day: 'Fri', edits: 51, chars: 830, met: true },
+  { day: 'Sat', edits: 14, chars: 190, met: false },
+  { day: 'Sun', edits: 49, chars: 740, met: true }
 ];
 
-function GoogleIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#EA4335"
-        d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-2H12z"
-      />
-    </svg>
-  );
-}
+const SAMPLE_LANGS = [
+  { name: 'Rust', share: 48, edits: 184 },
+  { name: 'TypeScript', share: 34, edits: 129 },
+  { name: 'Python', share: 18, edits: 69 }
+];
+
+const SECURITY_PILLARS = [
+  { title: 'Argon2id Hashing', desc: 'Memory-hard password verification with zero plaintext storage.' },
+  { title: 'HttpOnly + CSRF', desc: 'Rotating session cookies hardened with HMAC-bound double-submit tokens.' },
+  { title: 'TOTP MFA + Recovery', desc: 'AES-256-GCM encrypted authenticator secrets & 8 single-use recovery codes.' },
+  { title: 'Row-Level Isolation', desc: 'Supabase Postgres locked behind least-privilege roles & audit logging.' }
+];
 
 export default function HomePage() {
-  const router = useRouter();
-  const { user, loading, completeLogin } = useAuth();
-  const [authConfig, setAuthConfig] = useState(null);
-  const [mode, setMode] = useState('login');
-  const [identifier, setIdentifier] = useState('');
-  const [email, setEmail] = useState('');
-  const [handle, setHandle] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const { user } = useAuth();
+  const [previewPreset, setPreviewPreset] = useState('standard');
+  const [chaiOpen, setChaiOpen] = useState(false);
 
-  const [mfaChallengeToken, setMfaChallengeToken] = useState('');
-  const [mfaCode, setMfaCode] = useState('');
-
-  const [showDemo, setShowDemo] = useState(false);
-  const [devHandle, setDevHandle] = useState('demo');
-  const [devName, setDevName] = useState('Demo Developer');
-
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!loading && user) {
-      router.replace('/dashboard');
-    }
-  }, [loading, user, router]);
-
-  useEffect(() => {
-    api
-      .getAuthConfig()
-      .then(setAuthConfig)
-      .catch(() =>
-        setAuthConfig({
-          githubEnabled: false,
-          googleEnabled: false,
-          emailAuthEnabled: true,
-          devAuthEnabled: false
-        })
-      );
-  }, []);
-
-  function startGithubOAuth() {
-    if (!authConfig?.githubClientId) return;
-    const redirectUri = `${window.location.origin}/auth/github/callback`;
-    const url = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(
-      authConfig.githubClientId
-    )}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=read:user`;
-    window.location.href = url;
-  }
-
-  function startGoogleOAuth() {
-    if (!authConfig?.googleClientId) return;
-    const redirectUri = `${window.location.origin}/auth/google/callback`;
-    const params = new URLSearchParams({
-      client_id: authConfig.googleClientId,
-      redirect_uri: redirectUri,
-      response_type: 'code',
-      scope: 'openid email profile',
-      access_type: 'online',
-      prompt: 'select_account'
-    });
-    window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-  }
-
-  async function handleEmailSubmit(e) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      if (mode === 'register') {
-        const res = await api.registerEmail({
-          email: email.trim(),
-          handle: handle.trim(),
-          displayName: displayName.trim() || undefined,
-          password
-        });
-        completeLogin(res.user, res.sessionToken);
-        router.push('/onboarding');
-      } else {
-        const res = await api.loginEmail({
-          identifier: identifier.trim(),
-          password
-        });
-        if (res.mfaRequired) {
-          setMfaChallengeToken(res.mfaChallengeToken);
-          setMfaCode('');
-          return;
-        }
-        completeLogin(res.user, res.sessionToken);
-        router.push('/dashboard');
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleMfaSubmit(e) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      const res = await api.mfaChallenge(mfaChallengeToken, mfaCode.trim());
-      completeLogin(res.user, res.sessionToken);
-      router.push('/dashboard');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDevLogin(e) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      const res = await api.devLogin(devHandle.trim(), devName.trim() || undefined);
-      completeLogin(res.user, res.sessionToken);
-      router.push('/onboarding');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const presetThresholds = {
+    light: { label: 'Light', edits: 15, chars: 100, files: 1 },
+    standard: { label: 'Standard', edits: 30, chars: 250, files: 1 },
+    deep: { label: 'Deep Focus', edits: 60, chars: 600, files: 2 }
+  };
+  const currentThreshold = presetThresholds[previewPreset];
 
   return (
-    <main className="min-h-screen text-[var(--text-primary)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-nav)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/35 bg-gradient-to-br from-amber-500/20 to-indigo-500/20 text-[var(--accent-streak)] shadow-sm">
-              <Flame className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-base font-bold tracking-tight">Devora</span>
-          </div>
-          <div className="flex items-center gap-2.5">
+    <div className="min-h-screen text-[var(--text-primary)]">
+      <PublicHeader />
+
+      {/* Centered Editorial Hero */}
+      <section className="mx-auto max-w-[1360px] px-4 pt-12 pb-16 sm:px-6 lg:px-8 lg:pt-20 lg:pb-24">
+        <div className="mx-auto max-w-4xl text-center">
+          <div className="mb-6 flex justify-center">
             <span
               style={{
                 backgroundColor: 'var(--pill-bg)',
                 borderColor: 'var(--pill-border)',
                 color: 'var(--pill-text)'
               }}
-              className="hidden rounded-full border px-3 py-1 text-xs font-medium sm:inline-flex"
+              className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-wide"
             >
-              Activity-First · Zero Source Code Uploaded
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-goal)]" aria-hidden="true" />
+              <span>Open Source · Activity-First · Zero Source Code Uploaded</span>
             </span>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
-
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-12 lg:py-16">
-        <div className="space-y-8 lg:col-span-7">
-          <div className="space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-eyebrow)]">
-              Social Coding Consistency &amp; Habit Tracker
-            </p>
-            <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl sm:leading-[1.12]">
-              Build daily coding consistency—
-              <span className="dv-title-gradient">without sharing your source code.</span>
-            </h1>
-            <p className="max-w-xl text-base leading-relaxed text-[var(--text-muted)]">
-              Devora measures real editing momentum, modified files, and languages directly in VS Code or Neovim.
-              Idle open windows never inflate streaks. Stay accountable with friends, co-op quests, and language drills.
-            </p>
           </div>
 
-          <div className="dv-surface rounded-2xl p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Sample Weekly Cadence (Illustrative)
-                </span>
-                <h2 className="mt-0.5 text-base font-semibold text-[var(--text-primary)]">Standard Daily Threshold</h2>
-              </div>
-              <span
-                style={{
-                  backgroundColor: 'var(--amber-bg)',
-                  borderColor: 'var(--amber-border)',
-                  color: 'var(--amber-text)'
-                }}
-                className="font-mono-num inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold"
-              >
-                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                12d streak
-              </span>
-            </div>
+          <h1
+            style={{ fontFamily: 'var(--font-display), var(--font-sans), sans-serif' }}
+            className="text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-6xl xl:text-[4.25rem] xl:leading-[1.08]"
+          >
+            Build coding consistency{' '}
+            <span className="dv-title-gradient">without sharing your code.</span>
+          </h1>
 
-            <div className="grid grid-cols-7 gap-2">
-              {SAMPLE_PREVIEW_DAYS.map((d) => (
-                <div key={d.day} className="space-y-1.5 text-center">
-                  <div
-                    style={
-                      d.met
-                        ? {
-                            backgroundColor: 'var(--emerald-bg)',
-                            borderColor: 'var(--emerald-border)',
-                            color: 'var(--emerald-text)'
-                          }
-                        : undefined
-                    }
-                    className={`flex h-16 items-end justify-center rounded-lg border p-2 transition-colors ${
-                      d.met ? '' : 'dv-well text-[var(--text-muted)]'
-                    }`}
-                  >
-                    <span className="font-mono-num text-xs font-semibold">{d.edits}</span>
-                  </div>
-                  <span className="block text-[11px] text-[var(--text-muted)]">{d.day}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-xs text-[var(--text-muted)]">
-              Default daily goal: <span className="font-mono-num font-semibold text-[var(--text-primary)]">30</span> edits ·{' '}
-              <span className="font-mono-num font-semibold text-[var(--text-primary)]">250</span> qualifying chars (anti-paste capped) ·{' '}
-              <span className="font-mono-num font-semibold text-[var(--text-primary)]">1</span> modified file.
-            </p>
-          </div>
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">
+            Devora captures real document edits, modified files, and language momentum locally inside VS Code and Neovim—turning daily engineering discipline into shared streaks, friend quests, and mobile accountability.
+          </p>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="dv-surface dv-surface-hover rounded-xl p-4">
-              <Code2 className="h-4 w-4 text-[var(--accent-goal)]" aria-hidden="true" />
-              <h3 className="mt-2.5 text-sm font-semibold text-[var(--text-primary)]">Activity-First</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                Distinguishes real edits and saves from passive cursor navigation.
-              </p>
-            </div>
-            <div className="dv-surface dv-surface-hover rounded-xl p-4">
-              <ShieldCheck className="h-4 w-4 text-[var(--accent-indigo)]" aria-hidden="true" />
-              <h3 className="mt-2.5 text-sm font-semibold text-[var(--text-primary)]">Hardened Auth</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                Argon2id passwords, HttpOnly CSRF-protected sessions, and TOTP MFA.
-              </p>
-            </div>
-            <div className="dv-surface dv-surface-hover rounded-xl p-4">
-              <Users className="h-4 w-4 text-[var(--accent-streak)]" aria-hidden="true" />
-              <h3 className="mt-2.5 text-sm font-semibold text-[var(--text-primary)]">Friend Streaks</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                Shared streaks, co-op 7-day quests, and capped weekly boards.
-              </p>
-            </div>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={user ? '/dashboard' : '/signup'}
+              className="dv-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
+            >
+              <span>{user ? 'Open Your Dashboard' : 'Get Started Free'}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <a
+              href="#downloads"
+              className="dv-btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>Get VS Code &amp; Android App</span>
+            </a>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="dv-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
+            >
+              <Github className="h-4 w-4" aria-hidden="true" />
+              <span>GitHub</span>
+            </a>
           </div>
         </div>
 
-        <div className="relative lg:col-span-5">
+        {/* One Bright Visual Moment: Framed Interactive Studio Preview */}
+        <div className="relative mx-auto mt-14 max-w-[1180px]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-3 -z-10 rounded-3xl bg-gradient-to-br from-indigo-500/20 via-sky-500/10 to-emerald-500/10 blur-2xl"
+            className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-amber-500/15 via-stone-400/10 to-emerald-500/15 blur-2xl"
           />
-          <div className="dv-surface rounded-2xl p-6">
-            {mfaChallengeToken ? (
-              <form onSubmit={handleMfaSubmit} className="space-y-4">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-eyebrow)]">
-                    Two-Factor Verification
-                  </span>
-                  <h2 className="mt-1 text-xl font-bold text-[var(--text-primary)]">Enter your authenticator code</h2>
-                  <p className="mt-1 text-xs text-[var(--text-muted)]">
-                    Enter the 6-digit code from your authenticator app or an 8-character recovery code.
-                  </p>
-                </div>
 
-                <div>
-                  <label htmlFor="mfa-code" className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                    Verification Code
-                  </label>
-                  <input
-                    id="mfa-code"
-                    type="text"
-                    required
-                    autoFocus
-                    placeholder="123456 or XXXX-XXXX"
-                    value={mfaCode}
-                    onChange={(e) => setMfaCode(e.target.value)}
-                    className="dv-input font-mono-num w-full rounded-lg px-3.5 py-2.5 text-sm"
-                  />
-                </div>
+          <div className="dv-surface overflow-hidden rounded-3xl p-5 sm:p-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+              <div className="flex items-center gap-3">
+                <DevoraLogo showWordmark showTagline size="sm" badge />
+              </div>
 
-                {error && (
-                  <p
-                    style={{
-                      backgroundColor: 'var(--error-bg)',
-                      borderColor: 'var(--error-border)',
-                      color: 'var(--error-text)'
-                    }}
-                    className="rounded-lg border px-3 py-2 text-xs"
-                  >
-                    {error}
-                  </p>
-                )}
-
-                <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="dv-btn-primary flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
-                  >
-                    {busy ? 'Verifying...' : 'Verify & Sign In'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMfaChallengeToken('');
-                      setError('');
-                    }}
-                    className="dv-btn-secondary rounded-lg px-3 py-2.5 text-xs font-medium"
-                  >
-                    Back
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="space-y-5">
-                <div className="dv-well flex rounded-xl p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('login');
-                      setError('');
-                    }}
-                    className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-all ${
-                      mode === 'login'
-                        ? 'bg-[var(--bg-surface-solid)] text-[var(--text-primary)] shadow-sm'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    Sign In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('register');
-                      setError('');
-                    }}
-                    className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-all ${
-                      mode === 'register'
-                        ? 'bg-[var(--bg-surface-solid)] text-[var(--text-primary)] shadow-sm'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    Create Account
-                  </button>
-                </div>
-
-                {(authConfig?.googleEnabled || authConfig?.githubEnabled) && (
-                  <>
-                    <div
-                      className={`grid gap-2.5 ${
-                        authConfig.googleEnabled && authConfig.githubEnabled ? 'sm:grid-cols-2' : ''
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Preview Goal Preset:
+                </span>
+                <div className="dv-well inline-flex rounded-xl p-1" role="group" aria-label="Goal threshold preview">
+                  {Object.entries(presetThresholds).map(([key, item]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setPreviewPreset(key)}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        previewPreset === key
+                          ? 'bg-[var(--brand-plate-bg)] text-[var(--brand-plate-fg)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {authConfig.googleEnabled && (
-                        <button
-                          type="button"
-                          onClick={startGoogleOAuth}
-                          className="dv-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold"
-                        >
-                          <GoogleIcon />
-                          <span>Continue with Google</span>
-                        </button>
-                      )}
-
-                      {authConfig.githubEnabled && (
-                        <button
-                          type="button"
-                          onClick={startGithubOAuth}
-                          className="dv-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold"
-                        >
-                          <Github className="h-4 w-4" aria-hidden="true" />
-                          <span>Continue with GitHub</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="relative flex items-center py-0.5">
-                      <div className="flex-grow border-t border-[var(--border-subtle)]" />
-                      <span className="mx-3 flex-shrink text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                        or with email
-                      </span>
-                      <div className="flex-grow border-t border-[var(--border-subtle)]" />
-                    </div>
-                  </>
-                )}
-
-                <form onSubmit={handleEmailSubmit} className="space-y-3.5">
-                  {mode === 'register' ? (
-                    <>
-                      <div>
-                        <label htmlFor="reg-email" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                          Email Address
-                        </label>
-                        <input
-                          id="reg-email"
-                          type="email"
-                          required
-                          autoComplete="email"
-                          placeholder="you@example.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="dv-input w-full rounded-lg px-3.5 py-2 text-sm"
-                        />
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor="reg-handle" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                            Developer Handle
-                          </label>
-                          <input
-                            id="reg-handle"
-                            type="text"
-                            required
-                            minLength={3}
-                            maxLength={32}
-                            pattern="[a-zA-Z0-9_\-]{3,32}"
-                            placeholder="maya_dev"
-                            value={handle}
-                            onChange={(e) => setHandle(e.target.value)}
-                            className="dv-input w-full rounded-lg px-3.5 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="reg-name" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                            Display Name
-                          </label>
-                          <input
-                            id="reg-name"
-                            type="text"
-                            maxLength={64}
-                            placeholder="Maya"
-                            value={displayName}
-                            onChange={(e) => setDisplayName(e.target.value)}
-                            className="dv-input w-full rounded-lg px-3.5 py-2 text-sm"
-                          />
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div>
-                      <label htmlFor="login-id" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                        Email or Handle
-                      </label>
-                      <input
-                        id="login-id"
-                        type="text"
-                        required
-                        autoComplete="username"
-                        placeholder="you@example.com or maya"
-                        value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
-                        className="dv-input w-full rounded-lg px-3.5 py-2 text-sm"
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <label htmlFor="auth-pw" className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="auth-pw"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        minLength={mode === 'register' ? 10 : 1}
-                        maxLength={128}
-                        autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                        placeholder={mode === 'register' ? 'Min 10 chars (letter + number/symbol)' : 'Enter password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="dv-input w-full rounded-lg py-2 pl-3.5 pr-10 text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-2.5 top-2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {error && (
-                    <p
-                      style={{
-                        backgroundColor: 'var(--error-bg)',
-                        borderColor: 'var(--error-border)',
-                        color: 'var(--error-text)'
-                      }}
-                      className="rounded-lg border px-3 py-2 text-xs"
-                    >
-                      {error}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="dv-btn-primary w-full rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
-                  >
-                    {busy ? 'Please wait...' : mode === 'register' ? 'Create Account' : 'Sign In'}
-                  </button>
-                </form>
-
-                {authConfig?.devAuthEnabled && (
-                  <div className="border-t border-[var(--border-subtle)] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowDemo(!showDemo)}
-                      className="flex w-full items-center justify-between text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    >
-                      <span>Quick Demo Sign-In (Testing Mode)</span>
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 transition-transform ${showDemo ? 'rotate-180' : ''}`}
-                      />
+                      {item.label}
                     </button>
-                    {showDemo && (
-                      <form onSubmit={handleDevLogin} className="mt-3 space-y-2.5">
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          <input
-                            type="text"
-                            required
-                            minLength={3}
-                            maxLength={32}
-                            placeholder="Handle (e.g. demo)"
-                            value={devHandle}
-                            onChange={(e) => setDevHandle(e.target.value)}
-                            className="dv-input rounded-lg px-3 py-1.5 text-xs"
-                          />
-                          <input
-                            type="text"
-                            maxLength={64}
-                            placeholder="Display name"
-                            value={devName}
-                            onChange={(e) => setDevName(e.target.value)}
-                            className="dv-input rounded-lg px-3 py-1.5 text-xs"
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="dv-well rounded-2xl p-5 lg:col-span-7">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      Sample Weekly Cadence (Illustrative)
+                    </span>
+                    <h2 className="mt-0.5 text-base font-bold text-[var(--text-primary)]">
+                      Qualifying Coding Days · {currentThreshold.label} Goal
+                    </h2>
+                  </div>
+                  <span
+                    style={{
+                      backgroundColor: 'var(--amber-bg)',
+                      borderColor: 'var(--amber-border)',
+                      color: 'var(--amber-text)'
+                    }}
+                    className="font-mono-num inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold"
+                  >
+                    <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                    6 / 7 days met
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-7 gap-2.5">
+                  {SAMPLE_WEEK.map((d) => {
+                    const met = d.edits >= currentThreshold.edits && d.chars >= currentThreshold.chars;
+                    return (
+                      <div key={d.day} className="space-y-1.5 text-center">
+                        <div
+                          style={
+                            met
+                              ? {
+                                  backgroundColor: 'var(--emerald-bg)',
+                                  borderColor: 'var(--emerald-border)',
+                                  color: 'var(--emerald-text)'
+                                }
+                              : undefined
+                          }
+                          className={`flex h-20 flex-col items-center justify-end rounded-xl border p-2 transition-all ${
+                            met ? '' : 'bg-[var(--bg-surface-solid)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                          }`}
+                        >
+                          <span className="font-mono-num text-sm font-bold">{d.edits}</span>
+                          <span className="text-[10px] opacity-80">edits</span>
+                        </div>
+                        <span className="block text-xs font-medium text-[var(--text-muted)]">{d.day}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-4 text-xs text-[var(--text-muted)]">
+                  Threshold:{' '}
+                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                    {currentThreshold.edits}
+                  </span>{' '}
+                  edits ·{' '}
+                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                    {currentThreshold.chars}
+                  </span>{' '}
+                  anti-paste capped chars ·{' '}
+                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                    {currentThreshold.files}
+                  </span>{' '}
+                  modified file(s).
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+                <div className="dv-well rounded-2xl p-5">
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    <span>Language Momentum</span>
+                    <Sparkles className="h-4 w-4 text-[var(--accent-streak)]" aria-hidden="true" />
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {SAMPLE_LANGS.map((l) => (
+                      <div key={l.name} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="font-semibold text-[var(--text-primary)]">{l.name}</span>
+                          <span className="font-mono-num text-[var(--text-muted)]">
+                            {l.edits} edits ({l.share}%)
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                          <div
+                            className="h-full rounded-full bg-[var(--brand-plate-bg)]"
+                            style={{ width: `${l.share}%` }}
                           />
                         </div>
-                        <button
-                          type="submit"
-                          disabled={busy}
-                          style={{
-                            backgroundColor: 'var(--amber-bg)',
-                            borderColor: 'var(--amber-border)',
-                            color: 'var(--amber-text)'
-                          }}
-                          className="w-full rounded-lg border px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50"
-                        >
-                          Continue with Demo Handle
-                        </button>
-                      </form>
-                    )}
+                      </div>
+                    ))}
                   </div>
-                )}
+                </div>
+
+                <div className="dv-well flex items-center justify-between gap-4 rounded-2xl p-5">
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      Privacy Guarantee
+                    </div>
+                    <div className="mt-1 text-sm font-bold text-[var(--text-primary)]">
+                      Source code never leaves your IDE
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Local HMAC hashes only—<code className="text-[var(--text-primary)]">document.getText()</code> is never read.
+                    </p>
+                  </div>
+                  <CheckCircle2 className="h-7 w-7 shrink-0 text-[var(--accent-goal)]" aria-hidden="true" />
+                </div>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-[var(--border-subtle)] py-6 text-center text-xs text-[var(--text-muted)]">
-        <span className="inline-flex items-center gap-1.5">
-          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-          Devora never reads or uploads source code or credentials.
-        </span>
+      {/* Bento Feature Architecture */}
+      <section id="features" className="mx-auto max-w-[1360px] px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+              Built for Engineers
+            </p>
+            <h2
+              style={{ fontFamily: 'var(--font-display), var(--font-sans), sans-serif' }}
+              className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+            >
+              Everything needed to build a sustainable coding habit
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="dv-surface dv-surface-hover rounded-2xl p-6 lg:col-span-7">
+            <Code2 className="h-5 w-5 text-[var(--accent-goal)]" aria-hidden="true" />
+            <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">
+              Activity-First Signal Filter (No Fake Time Inflation)
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+              Keeping an editor open overnight or flipping tabs earns zero streak credit. Devora classifies real
+              document edits, anti-paste capped character diffs, file modifications, and explicit saves locally before
+              syncing compact daily rollups.
+            </p>
+          </div>
+
+          <div className="dv-surface dv-surface-hover rounded-2xl p-6 lg:col-span-5">
+            <Lock className="h-5 w-5 text-[var(--accent-streak)]" aria-hidden="true" />
+            <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">Zero-Code Privacy Boundary</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+              Sensitive directories (<code className="text-[var(--text-primary)]">.env*</code>,{' '}
+              <code className="text-[var(--text-primary)]">*.pem</code>,{' '}
+              <code className="text-[var(--text-primary)]">node_modules/</code>) are dropped locally. File paths and
+              repo names never appear in API payloads or social feeds.
+            </p>
+          </div>
+
+          <div className="dv-surface dv-surface-hover rounded-2xl p-6 lg:col-span-5">
+            <Users className="h-5 w-5 text-[var(--text-primary)]" aria-hidden="true" />
+            <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">
+              Shared Friend Streaks &amp; 7-Day Quests
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+              Celebrate daily milestones with kudos &amp; nudges, team up in 7-day co-op friend quests, and compete on
+              fair weekly boards ranked by qualifying days first.
+            </p>
+          </div>
+
+          <div id="security" className="dv-surface dv-surface-hover rounded-2xl p-6 lg:col-span-7">
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-[var(--text-primary)]" aria-hidden="true" />
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">Hardened Security Architecture</h3>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {SECURITY_PILLARS.map((item) => (
+                <div key={item.title} className="dv-well rounded-xl p-3.5">
+                  <div className="text-xs font-bold text-[var(--text-primary)]">{item.title}</div>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Downloads Section (VS Code .vsix + Android APK + Rust CLI) */}
+      <section id="downloads" className="mx-auto max-w-[1360px] px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+              Multi-Platform Ecosystem
+            </p>
+            <h2
+              style={{ fontFamily: 'var(--font-display), var(--font-sans), sans-serif' }}
+              className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+            >
+              Download Devora for Desktop, IDE &amp; Mobile
+            </h2>
+          </div>
+          <Link
+            href="/signup"
+            className="text-sm font-semibold text-[var(--text-primary)] underline-offset-4 hover:underline"
+          >
+            Create account to generate IDE pairing token &rarr;
+          </Link>
+        </div>
+
+        <DownloadsGrid />
+      </section>
+
+      {/* Editorial Footer */}
+      <footer className="mt-8 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-solid)]/60 py-10">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+          <DevoraLogo showWordmark showTagline badge size="sm" />
+
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--text-muted)]">
+            <a href="#downloads" className="hover:text-[var(--text-primary)]">
+              Downloads
+            </a>
+            <Link href="/login" className="hover:text-[var(--text-primary)]">
+              Sign In
+            </Link>
+            <Link href="/signup" className="hover:text-[var(--text-primary)]">
+              Create Account
+            </Link>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
+            >
+              <Github className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>GitHub</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setChaiOpen(true)}
+              className="inline-flex items-center gap-1 text-[var(--amber-text)] hover:underline"
+            >
+              <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Buy me a chai</span>
+            </button>
+          </div>
+        </div>
       </footer>
-    </main>
+
+      <ChaiSupportModal open={chaiOpen} onClose={() => setChaiOpen(false)} />
+    </div>
   );
 }

@@ -20,14 +20,13 @@ export default function DashboardPage() {
   const fetchOverview = useCallback(async (selectedRange) => {
     setError('');
     try {
-      const [me, ov, st] = await Promise.all([
+      const [me, ov] = await Promise.all([
         api.getMe(),
-        api.getOverview(selectedRange),
-        api.getStreak()
+        api.getOverview(selectedRange)
       ]);
       setUser(me);
       setOverview(ov);
-      setStreak(st);
+      setStreak(ov.streak);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -47,13 +46,16 @@ export default function DashboardPage() {
   const filesPct = today ? Math.min(100, Math.round((today.filesModifiedEst / Math.max(1, user?.goalMinFiles || 1)) * 100)) : 0;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-[1360px] space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-eyebrow)]">
             Productivity Overview
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          <h1
+            style={{ fontFamily: 'var(--font-display), var(--font-sans), sans-serif' }}
+            className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+          >
             Welcome back, {user?.displayName || 'Developer'}
           </h1>
         </div>
@@ -64,7 +66,7 @@ export default function DashboardPage() {
               key={r}
               type="button"
               onClick={() => setRange(r)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold uppercase transition-all ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold uppercase transition-all ${
                 range === r
                   ? 'dv-btn-primary'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -108,13 +110,13 @@ export default function DashboardPage() {
                 className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 backdrop-blur-md"
               >
                 <div className="flex items-start gap-3">
-                  <Terminal className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-sky)]" aria-hidden="true" />
+                  <Terminal className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                   <div>
-                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    <h2 className="text-sm font-bold text-[var(--text-primary)]">
                       Connect your IDE to start recording coding activity
                     </h2>
                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      Download the Devora VS Code <code className="text-[var(--text-secondary)]">.vsix</code> extension and pair with a scoped token—your source code never leaves your machine.
+                      Download the Devora VS Code <code className="text-[var(--text-primary)]">.vsix</code> extension and pair with a scoped token—your source code never leaves your machine.
                     </p>
                   </div>
                 </div>
@@ -130,7 +132,7 @@ export default function DashboardPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="dv-surface dv-surface-hover relative overflow-hidden rounded-2xl p-5">
                 <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-amber-500/80 via-orange-400/70 to-transparent" />
-                <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
                   <span>CURRENT STREAK</span>
                   <Flame className="h-4 w-4 text-[var(--accent-streak)]" aria-hidden="true" />
                 </div>
@@ -143,8 +145,8 @@ export default function DashboardPage() {
               </div>
 
               <div className="dv-surface dv-surface-hover relative overflow-hidden rounded-2xl p-5">
-                <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-500/80 via-teal-400/70 to-transparent" />
-                <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+                <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-600/80 via-emerald-400/70 to-transparent" />
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
                   <span>TODAY&apos;S GOAL</span>
                   <CheckCircle2
                     className={`h-4 w-4 ${today.goalMet ? 'text-[var(--accent-goal)]' : 'text-[var(--text-muted)]'}`}
@@ -160,10 +162,10 @@ export default function DashboardPage() {
               </div>
 
               <div className="dv-surface dv-surface-hover relative overflow-hidden rounded-2xl p-5">
-                <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-indigo-500/80 via-sky-400/70 to-transparent" />
-                <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+                <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--text-primary)]/70 via-[var(--brand-stone)]/50 to-transparent" />
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
                   <span>WINDOW EDITS ({range.toUpperCase()})</span>
-                  <Sparkles className="h-4 w-4 text-[var(--accent-indigo)]" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-[var(--text-primary)]" aria-hidden="true" />
                 </div>
                 <div className="font-mono-num mt-2 text-3xl font-bold text-[var(--text-primary)]">
                   {formatNumber(overview.totals.totalEdits)}
@@ -175,10 +177,10 @@ export default function DashboardPage() {
               </div>
 
               <div className="dv-surface dv-surface-hover relative overflow-hidden rounded-2xl p-5">
-                <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-sky-500/80 via-indigo-400/70 to-transparent" />
-                <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+                <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--brand-stone)]/80 via-emerald-500/40 to-transparent" />
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
                   <span>FILES &amp; SAVES ({range.toUpperCase()})</span>
-                  <Save className="h-4 w-4 text-[var(--accent-sky)]" aria-hidden="true" />
+                  <Save className="h-4 w-4 text-[var(--accent-goal)]" aria-hidden="true" />
                 </div>
                 <div className="font-mono-num mt-2 text-3xl font-bold text-[var(--text-primary)]">
                   {formatNumber(overview.totals.totalFilesModified)}
@@ -192,17 +194,19 @@ export default function DashboardPage() {
             <section className="dv-surface min-w-0 overflow-hidden rounded-2xl p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-[var(--text-primary)]">Coding Consistency Calendar</h2>
+                  <h2 className="text-base font-bold text-[var(--text-primary)]">Coding Consistency Calendar</h2>
                   <p className="text-xs text-[var(--text-muted)]">
                     Daily squares reflect qualifying coding activity in {user.timezone}.
                   </p>
                 </div>
-                <Link
-                  href="/onboarding"
-                  className="dv-btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium"
-                >
-                  IDE Setup
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link href="/downloads" className="dv-btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium">
+                    Get Apps
+                  </Link>
+                  <Link href="/onboarding" className="dv-btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium">
+                    IDE Setup
+                  </Link>
+                </div>
               </div>
 
               <Heatmap days={overview.days} endDate={today.localDate} goalMinEdits={user.goalMinEdits} />
@@ -212,7 +216,7 @@ export default function DashboardPage() {
               <section className="dv-surface space-y-4 rounded-2xl p-6 lg:col-span-5">
                 <div className="flex items-center gap-2">
                   <FileCode2 className="h-4 w-4 text-[var(--accent-streak)]" aria-hidden="true" />
-                  <h2 className="text-base font-semibold text-[var(--text-primary)]">Today&apos;s Threshold Breakdown</h2>
+                  <h2 className="text-base font-bold text-[var(--text-primary)]">Today&apos;s Threshold Breakdown</h2>
                 </div>
 
                 {[
@@ -242,12 +246,12 @@ export default function DashboardPage() {
                         {m.current} / {m.target}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           m.pct >= 100
-                            ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                            : 'bg-gradient-to-r from-indigo-500 to-sky-400'
+                            ? 'bg-emerald-600'
+                            : 'bg-gradient-to-r from-[var(--brand-plate-bg)] to-amber-500'
                         }`}
                         style={{ width: `${Math.max(2, m.pct)}%` }}
                       />
@@ -262,7 +266,7 @@ export default function DashboardPage() {
               </section>
 
               <section className="dv-surface space-y-4 rounded-2xl p-6 lg:col-span-7">
-                <h2 className="text-base font-semibold text-[var(--text-primary)]">Languages ({range.toUpperCase()})</h2>
+                <h2 className="text-base font-bold text-[var(--text-primary)]">Languages ({range.toUpperCase()})</h2>
                 <LanguageBars languages={overview.languages} />
               </section>
             </div>

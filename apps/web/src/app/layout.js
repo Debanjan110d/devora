@@ -1,12 +1,19 @@
-import { Fira_Code, Fira_Sans } from 'next/font/google';
+import { Fira_Code, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 import { AuthProvider } from '../components/AuthContext';
 import { ThemeProvider } from '../components/ThemeContext';
 import './globals.css';
 
-const sans = Fira_Sans({
+const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
+  display: 'swap'
+});
+
+const display = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-display',
   display: 'swap'
 });
 
@@ -17,20 +24,25 @@ const mono = Fira_Code({
 });
 
 export const metadata = {
-  title: 'Devora — Activity-First Coding Consistency & Accountability',
+  title: 'Devora — Code. Grow. Repeat.',
   description:
-    'Privacy-first developer consistency tracker with daily coding streaks, friend accountability, language analytics, and contextual coding drills.'
+    'Open-source, activity-first developer consistency tracker with daily coding streaks, friend quests, Android & VS Code companions, and hardened security.'
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('devora_theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('devora_theme');if(t!=='light'&&t!=='dark'){t='light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();`;
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${sans.variable} ${display.variable} ${mono.variable}`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="antialiased selection:bg-indigo-500/25 selection:text-indigo-200">
+      <body className="antialiased selection:bg-amber-500/25">
         <div className="dv-dot-backdrop" aria-hidden="true" />
         <ThemeProvider>
           <AuthProvider>
