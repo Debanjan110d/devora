@@ -1,6 +1,7 @@
 node_modules/
 .DS_Store
 *.vsix
+!apps/web/public/downloads/*.vsix
 .env*
 !.env.example
 *.log
