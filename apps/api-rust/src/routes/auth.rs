@@ -36,7 +36,6 @@ pub struct AuthConfigResponse {
     pub google_enabled: bool,
     pub google_client_id: Option<String>,
     pub email_auth_enabled: bool,
-    pub dev_auth_enabled: bool,
 }
 
 #[derive(Deserialize)]
@@ -62,13 +61,6 @@ pub struct OAuthCallbackRequest {
     pub redirect_uri: Option<String>,
     pub issue_ide_token: Option<bool>,
     pub editor_name: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct DevLoginRequest {
-    pub handle: String,
-    pub display_name: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -179,7 +171,6 @@ pub async fn get_auth_config(State(state): State<AppState>) -> Json<AuthConfigRe
             && state.config.google_client_secret.is_some(),
         google_client_id: state.config.google_client_id.clone(),
         email_auth_enabled: true,
-        dev_auth_enabled: state.config.enable_dev_auth,
     })
 }
 
@@ -571,55 +562,6 @@ pub async fn google_callback(
             "auth.oauth.google",
             json!({}),
         )
-        .await;
-
-    issue_session_response(&state, user, None)
-}
-
-pub async fn dev_login(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<DevLoginRequest>,
-) -> Result<axum::response::Response, ApiError> {
-    if !state.config.enable_dev_auth {
-        return Err(ApiError::Forbidden(
-            "Development login is disabled on this server".to_string(),
-        ));
-    }
-
-    let ip = extract_client_ip(&headers);
-    state
-        .limiter
-        .check(&format!("devlogin:ip:{ip}"), 30, Duration::from_secs(60))
-        .await?;
-
-    let handle = body.handle.trim().to_lowercase();
-    if handle.len() < 3 || handle.len() > 32 {
-        return Err(ApiError::BadRequest(
-            "handle must be between 3 and 32 characters".to_string(),
-        ));
-    }
-
-    let user = state
-        .store
-        .upsert_oauth_user(OAuthUserProfile {
-            provider: "dev".to_string(),
-            provider_user_id: handle.clone(),
-            handle_hint: handle.clone(),
-            display_name: body
-                .display_name
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .unwrap_or(handle),
-            email: None,
-            email_verified: false,
-            avatar_url: None,
-        })
-        .await?;
-
-    let _ = state
-        .store
-        .record_audit_log(Some(user.id), Some(&ip), "auth.dev_login", json!({}))
         .await;
 
     issue_session_response(&state, user, None)

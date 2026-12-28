@@ -25,7 +25,6 @@ fn test_app() -> axum::Router {
         github_client_secret: None,
         google_client_id: None,
         google_client_secret: None,
-        enable_dev_auth: true,
         cors_origin: "http://localhost:3000".to_string(),
         cookie_secure: false,
     };
@@ -71,12 +70,17 @@ async fn dev_login(app: &axum::Router, handle: &str) -> (String, Value) {
     let (status, res) = send_json(
         app,
         Method::POST,
-        "/v1/auth/dev-login",
+        "/v1/auth/register",
         None,
-        Some(json!({ "handle": handle, "displayName": handle })),
+        Some(json!({
+            "email": format!("{handle}@example.com"),
+            "handle": handle,
+            "displayName": handle,
+            "password": "DevoraIntegration#2026!"
+        })),
     )
     .await;
-    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status, StatusCode::OK, "register test user failed: {res}");
     (
         res["sessionToken"].as_str().unwrap().to_string(),
         res["user"].clone(),

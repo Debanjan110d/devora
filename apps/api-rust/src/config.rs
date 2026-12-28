@@ -10,7 +10,6 @@ pub struct AppConfig {
     pub github_client_secret: Option<String>,
     pub google_client_id: Option<String>,
     pub google_client_secret: Option<String>,
-    pub enable_dev_auth: bool,
     pub cors_origin: String,
     pub cookie_secure: bool,
 }
@@ -49,10 +48,6 @@ impl AppConfig {
             .ok()
             .filter(|s| !s.trim().is_empty());
 
-        let enable_dev_auth = env::var("ENABLE_DEV_AUTH")
-            .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
-            .unwrap_or(false);
-
         let cors_origin = env::var("CORS_ORIGIN")
             .ok()
             .filter(|s| !s.trim().is_empty())
@@ -71,7 +66,6 @@ impl AppConfig {
             github_client_secret,
             google_client_id,
             google_client_secret,
-            enable_dev_auth,
             cors_origin,
             cookie_secure,
         }

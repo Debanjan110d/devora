@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ChevronDown, Eye, EyeOff, Github, Lock } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Github, Lock } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import DevoraLogo from './DevoraLogo';
 import ThemeToggle from './ThemeToggle';
@@ -36,10 +36,6 @@ export default function AuthFormCard({ defaultMode = 'login' }) {
   const [mfaChallengeToken, setMfaChallengeToken] = useState('');
   const [mfaCode, setMfaCode] = useState('');
 
-  const [showDemo, setShowDemo] = useState(false);
-  const [devHandle, setDevHandle] = useState('demo');
-  const [devName, setDevName] = useState('Demo Developer');
-
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const skipAutoRedirectRef = useRef(false);
@@ -58,8 +54,7 @@ export default function AuthFormCard({ defaultMode = 'login' }) {
         setAuthConfig({
           githubEnabled: false,
           googleEnabled: false,
-          emailAuthEnabled: true,
-          devAuthEnabled: false
+          emailAuthEnabled: true
         })
       );
   }, []);
@@ -130,22 +125,6 @@ export default function AuthFormCard({ defaultMode = 'login' }) {
       const res = await api.mfaChallenge(mfaChallengeToken, mfaCode.trim());
       completeLogin(res.user, res.sessionToken);
       router.push('/dashboard');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDevLogin(e) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      const res = await api.devLogin(devHandle.trim(), devName.trim() || undefined);
-      skipAutoRedirectRef.current = true;
-      completeLogin(res.user, res.sessionToken);
-      router.push('/onboarding');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -430,57 +409,6 @@ export default function AuthFormCard({ defaultMode = 'login' }) {
                   {busy ? 'Please wait...' : mode === 'register' ? 'Create Account' : 'Sign In'}
                 </button>
               </form>
-
-              {authConfig?.devAuthEnabled && (
-                <div className="border-t border-[var(--border-subtle)] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowDemo(!showDemo)}
-                    className="flex w-full items-center justify-between text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    <span>Sandbox Demo Sign-In</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${showDemo ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-                  {showDemo && (
-                    <form onSubmit={handleDevLogin} className="mt-3 space-y-2.5">
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <input
-                          type="text"
-                          required
-                          minLength={3}
-                          maxLength={32}
-                          placeholder="Handle (e.g. demo)"
-                          value={devHandle}
-                          onChange={(e) => setDevHandle(e.target.value)}
-                          className="dv-input rounded-lg px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          type="text"
-                          maxLength={64}
-                          placeholder="Display name"
-                          value={devName}
-                          onChange={(e) => setDevName(e.target.value)}
-                          className="dv-input rounded-lg px-3 py-1.5 text-xs"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        style={{
-                          backgroundColor: 'var(--amber-bg)',
-                          borderColor: 'var(--amber-border)',
-                          color: 'var(--amber-text)'
-                        }}
-                        className="w-full rounded-lg border px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50"
-                      >
-                        Continue with Sandbox Handle
-                      </button>
-                    </form>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>

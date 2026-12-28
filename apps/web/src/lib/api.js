@@ -86,12 +86,6 @@ export const api = {
     apiFetch('/v1/auth/github/callback', { method: 'POST', body: payload, token: null }),
   googleCallback: (payload) =>
     apiFetch('/v1/auth/google/callback', { method: 'POST', body: payload, token: null }),
-  devLogin: (handle, displayName) =>
-    apiFetch('/v1/auth/dev-login', {
-      method: 'POST',
-      body: { handle, displayName },
-      token: null
-    }),
   mfaSetup: () => apiFetch('/v1/auth/mfa/setup', { method: 'POST' }),
   mfaVerifySetup: (code) =>
     apiFetch('/v1/auth/mfa/verify-setup', { method: 'POST', body: { code } }),

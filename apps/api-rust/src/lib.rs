@@ -80,7 +80,6 @@ pub fn build_router(state: AppState) -> Router {
         .route("/auth/rotate", post(routes::auth::rotate_session))
         .route("/auth/github/callback", post(routes::auth::github_callback))
         .route("/auth/google/callback", post(routes::auth::google_callback))
-        .route("/auth/dev-login", post(routes::auth::dev_login))
         .route("/auth/mfa/setup", post(routes::auth::mfa_setup))
         .route("/auth/mfa/verify-setup", post(routes::auth::mfa_verify_setup))
         .route("/auth/mfa/challenge", post(routes::auth::mfa_challenge))

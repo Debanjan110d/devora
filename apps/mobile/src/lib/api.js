@@ -41,8 +41,6 @@ export function createMobileApiClient({ baseUrl = DEFAULT_API_URL, getToken, fet
         method: 'POST',
         body: { challengeToken, code }
       }),
-    devLogin: (handle, displayName) =>
-      request('/v1/auth/dev-login', { method: 'POST', body: { handle, displayName } }),
     getMe: () => request('/v1/me'),
     getOverview: (range = '7d') => request(`/v1/analytics/overview?range=${range}`),
     listFriends: () => request('/v1/friends'),
