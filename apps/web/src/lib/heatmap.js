@@ -75,5 +75,5 @@ export function computeLanguageBreakdown(languages = []) {
 
 export function buildVsCodeConnectUri(token, apiUrl) {
   const params = new URLSearchParams({ token, apiUrl });
-  return `vscode://devora.devora-vscode/auth?${params.toString()}`;
+  return `vscode://DebanjanDutta.devora-vscode/auth?${params.toString()}`;
 }

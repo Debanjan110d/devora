@@ -133,7 +133,7 @@ async function activate(context) {
     }
   };
 
-  // Handle vscode://devora.devora-vscode/auth?token=dv_live_...&apiUrl=...
+  // Handle vscode://DebanjanDutta.devora-vscode/auth?token=dv_live_...&apiUrl=...
   const uriHandler = vscode.window.registerUriHandler({
     async handleUri(uri) {
       if (uri.path !== '/auth') {

@@ -42,6 +42,6 @@ test('buildVsCodeConnectUri encodes token and apiUrl cleanly', () => {
   const uri = buildVsCodeConnectUri('dv_live_abc', 'http://localhost:8080');
   assert.equal(
     uri,
-    'vscode://devora.devora-vscode/auth?token=dv_live_abc&apiUrl=http%3A%2F%2Flocalhost%3A8080'
+    'vscode://DebanjanDutta.devora-vscode/auth?token=dv_live_abc&apiUrl=http%3A%2F%2Flocalhost%3A8080'
   );
 });
