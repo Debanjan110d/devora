@@ -29,7 +29,7 @@ function readExtensionConfig() {
       minFiles: cfg.get('customGoal.minFiles', 1)
     },
     timeZone: cfg.get('timezone', ''),
-    apiUrl: cfg.get('apiUrl', 'http://localhost:8080'),
+    apiUrl: cfg.get('apiUrl', 'https://devora-ochre-five.vercel.app'),
     syncEnabled: cfg.get('syncEnabled', false)
   };
 }

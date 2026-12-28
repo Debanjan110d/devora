@@ -3,3 +3,7 @@
 test/**
 node_modules/**
 .gitignore
+.env*
+*.vsix
+*.log
+coverage/**

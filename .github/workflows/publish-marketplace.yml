@@ -1,0 +1,50 @@
+name: Publish VS Code Extension to Marketplace
+
+on:
+  push:
+    tags:
+      - 'vscode-v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-vscode-marketplace:
+    name: Test, Package & Publish Devora VS Code Extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify Tag Matches Package Version
+        working-directory: apps/vscode-extension
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#vscode-v}"
+          PKG_VER=$(node -p "require('./package.json').version")
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag version ($TAG_VER) does not match package.json version ($PKG_VER)"
+            exit 1
+          fi
+
+      - name: Run Extension Tests
+        working-directory: apps/vscode-extension
+        run: npm test
+
+      - name: Audit Package Contents & Package VSIX
+        working-directory: apps/vscode-extension
+        run: |
+          npx --yes @vscode/vsce ls
+          npx --yes @vscode/vsce package --out devora-vscode-${{ github.ref_name }}.vsix
+
+      - name: Publish to Visual Studio Marketplace (OIDC Trusted Publishing)
+        working-directory: apps/vscode-extension
+        run: npx --yes @vscode/vsce publish --oidc --packagePath devora-vscode-${{ github.ref_name }}.vsix
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devora-vscode-marketplace-vsix
+          path: apps/vscode-extension/devora-vscode-*.vsix

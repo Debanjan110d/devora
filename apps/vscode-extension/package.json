@@ -1,17 +1,31 @@
 {
   "name": "devora-vscode",
   "displayName": "Devora",
-  "description": "Privacy-first, activity-first coding consistency tracker and daily streak companion for VS Code.",
+  "description": "Privacy-first, activity-first coding consistency tracker, daily coding streaks, and friend accountability for VS Code.",
   "version": "0.1.0",
   "publisher": "devora",
   "license": "MIT",
   "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#202020",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Debanjan110d/devora.git"
+  },
+  "homepage": "https://devora-ochre-five.vercel.app",
+  "bugs": {
+    "url": "https://github.com/Debanjan110d/devora/issues"
+  },
+  "qna": "marketplace",
   "engines": {
     "vscode": "^1.85.0",
     "node": ">=20.0.0"
   },
   "categories": [
-    "Other"
+    "Other",
+    "Education"
   ],
   "keywords": [
     "productivity",
@@ -67,7 +81,7 @@
       "properties": {
         "devora.apiUrl": {
           "type": "string",
-          "default": "http://localhost:8080",
+          "default": "https://devora-ochre-five.vercel.app",
           "description": "Devora backend API base URL (used only when opt-in sync is enabled)."
         },
         "devora.syncEnabled": {

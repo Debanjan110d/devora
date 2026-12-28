@@ -170,7 +170,7 @@ export default function OnboardingPage() {
                 className="dv-btn-secondary inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold"
               >
                 <Download className="h-3.5 w-3.5 text-[var(--accent-goal)]" aria-hidden="true" />
-                <span>Download .vsix (26 KB)</span>
+                <span>Download .vsix (30 KB)</span>
               </a>
             </div>
             <p className="text-[11px] text-[var(--text-muted)]">

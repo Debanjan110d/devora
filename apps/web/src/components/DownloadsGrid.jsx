@@ -74,7 +74,7 @@ export default function DownloadsGrid() {
             className="dv-btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Download .vsix (26 KB)</span>
+            <span>Download .vsix (30 KB)</span>
           </a>
           <Link
             href="/onboarding"
