@@ -1,4 +1,4 @@
-const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://devora-ochre-five.vercel.app';
 
 export function createMobileApiClient({ baseUrl = DEFAULT_API_URL, getToken, fetchFn = fetch }) {
   const root = baseUrl.replace(/\/+$/, '');
@@ -26,6 +26,21 @@ export function createMobileApiClient({ baseUrl = DEFAULT_API_URL, getToken, fet
   }
 
   return {
+    registerEmail: ({ email, handle, displayName, password }) =>
+      request('/v1/auth/register', {
+        method: 'POST',
+        body: { email, handle, displayName, password }
+      }),
+    loginEmail: ({ identifier, password }) =>
+      request('/v1/auth/login', {
+        method: 'POST',
+        body: { identifier, password }
+      }),
+    mfaChallenge: (challengeToken, code) =>
+      request('/v1/auth/mfa/challenge', {
+        method: 'POST',
+        body: { challengeToken, code }
+      }),
     devLogin: (handle, displayName) =>
       request('/v1/auth/dev-login', { method: 'POST', body: { handle, displayName } }),
     getMe: () => request('/v1/me'),
