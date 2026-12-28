@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "frontend": {
-      "root": "apps/web"
+      "root": "apps/web",
+      "framework": "nextjs"
     },
     "api": {
       "root": "apps/api-rust",
@@ -13,6 +14,7 @@
     },
     "ai": {
       "root": "services/ai-python",
+      "framework": "fastapi",
       "entrypoint": "main:app",
       "rewrites": [
         { "source": "/ai/:path(.*)?", "destination": "/:path" }
