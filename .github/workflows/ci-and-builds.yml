@@ -1,0 +1,113 @@
+name: Devora CI & App Builds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-all:
+    name: Run Test Suites & Web Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: VS Code Extension Tests
+        working-directory: apps/vscode-extension
+        run: npm test
+
+      - name: Rust API Tests
+        working-directory: apps/api-rust
+        run: cargo test
+
+      - name: Rust CLI Tests
+        working-directory: apps/cli-rust
+        run: cargo test
+
+      - name: Python AI Service Tests
+        working-directory: services/ai-python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pytest -v
+
+      - name: Mobile Companion Tests
+        working-directory: apps/mobile
+        run: npm test
+
+      - name: Web Tests & Production Build
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  build-vscode-extension:
+    name: Package VS Code Extension (.vsix)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Package .vsix
+        working-directory: apps/vscode-extension
+        run: npx --yes @vscode/vsce package --out devora-vscode.vsix
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devora-vscode-extension
+          path: apps/vscode-extension/devora-vscode.vsix
+
+  build-android-apk:
+    name: Build Android Companion APK
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Mobile Dependencies
+        working-directory: apps/mobile
+        run: npm install --legacy-peer-deps
+
+      - name: Prebuild Android Project
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://devora-debanjangamedu-gmailcoms-projects.vercel.app' }}
+        run: npx --yes expo prebuild --platform android --non-interactive
+
+      - name: Assemble Android APK
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devora-android-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk

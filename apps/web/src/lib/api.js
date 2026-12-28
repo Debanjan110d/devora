@@ -32,16 +32,30 @@ export function setSessionToken(token) {
   }
 }
 
+export function getCsrfCookie() {
+  if (typeof document === 'undefined') {
+    return '';
+  }
+  const match = document.cookie.match(/(?:^|;\s*)devora_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
 export async function apiFetch(path, options = {}) {
   const token = options.token !== undefined ? options.token : getSessionToken();
+  const method = (options.method || 'GET').toUpperCase();
+  const isMutation = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method);
+  const csrf = isMutation ? getCsrfCookie() : '';
+
   const headers = {
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
     ...(options.headers || {})
   };
 
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
+    credentials: 'include',
     headers,
     body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body
   });
@@ -62,19 +76,38 @@ export async function apiFetch(path, options = {}) {
 }
 
 export const api = {
-  getAuthConfig: () => apiFetch('/v1/auth/github/config', { token: null }),
+  getAuthConfig: () => apiFetch('/v1/auth/config', { token: null }),
+  registerEmail: (payload) =>
+    apiFetch('/v1/auth/register', { method: 'POST', body: payload, token: null }),
+  loginEmail: (payload) =>
+    apiFetch('/v1/auth/login', { method: 'POST', body: payload, token: null }),
+  logout: () => apiFetch('/v1/auth/logout', { method: 'POST' }),
   githubCallback: (payload) =>
     apiFetch('/v1/auth/github/callback', { method: 'POST', body: payload, token: null }),
+  googleCallback: (payload) =>
+    apiFetch('/v1/auth/google/callback', { method: 'POST', body: payload, token: null }),
   devLogin: (handle, displayName) =>
     apiFetch('/v1/auth/dev-login', {
       method: 'POST',
       body: { handle, displayName },
       token: null
     }),
+  mfaSetup: () => apiFetch('/v1/auth/mfa/setup', { method: 'POST' }),
+  mfaVerifySetup: (code) =>
+    apiFetch('/v1/auth/mfa/verify-setup', { method: 'POST', body: { code } }),
+  mfaChallenge: (challengeToken, code) =>
+    apiFetch('/v1/auth/mfa/challenge', {
+      method: 'POST',
+      body: { challengeToken, code },
+      token: null
+    }),
+  mfaDisable: (payload) => apiFetch('/v1/auth/mfa/disable', { method: 'POST', body: payload }),
+  changePassword: (payload) => apiFetch('/v1/auth/password', { method: 'POST', body: payload }),
   getMe: () => apiFetch('/v1/me'),
   updateMe: (patch) => apiFetch('/v1/me', { method: 'PATCH', body: patch }),
   exportMe: () => apiFetch('/v1/me/export'),
   deleteMe: () => apiFetch('/v1/me', { method: 'DELETE' }),
+  getMyAuditLogs: (limit = 20) => apiFetch(`/v1/me/audit-logs?limit=${limit}`),
   listTokens: () => apiFetch('/v1/auth/tokens'),
   createToken: (name, editor = 'vscode') =>
     apiFetch('/v1/auth/tokens', { method: 'POST', body: { name, editor } }),

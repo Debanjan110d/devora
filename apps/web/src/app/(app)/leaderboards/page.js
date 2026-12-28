@@ -1,0 +1,100 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Flame, Shield, Trophy } from 'lucide-react';
+import { useAuth } from '../../../components/AuthContext';
+import { api } from '../../../lib/api';
+
+export default function LeaderboardsPage() {
+  const { user } = useAuth();
+  const [board, setBoard] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    api
+      .getWeeklyLeaderboard()
+      .then(setBoard)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [user]);
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">Weekly Competition</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">Friends Weekly Leaderboard</h1>
+          <p className="mt-1 text-sm text-[#94A3B8]">
+            Ranked by qualifying days met this week (Monday–Sunday), tie-broken by capped daily edits (max 200/day).
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-2 rounded-xl border border-[#1E293B] bg-[#0D121A] px-3 py-2 text-xs text-[#94A3B8]">
+          <Shield className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          <span>Anti-inflation daily cap active</span>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</div>
+      )}
+
+      <section className="overflow-hidden rounded-2xl border border-[#1E293B] bg-[#0D121A]">
+        {loading ? (
+          <div className="p-6 text-sm text-[#94A3B8]">Loading weekly standings...</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[#1E293B] bg-[#0A0E15] text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+                <tr>
+                  <th className="px-4 py-3">Rank</th>
+                  <th className="px-4 py-3">Developer</th>
+                  <th className="px-4 py-3 text-right">Qualifying Days</th>
+                  <th className="px-4 py-3 text-right">Capped Edits</th>
+                  <th className="px-4 py-3 text-right">Streak</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1E293B]">
+                {board.map((row) => (
+                  <tr key={row.userId} className={row.isMe ? 'bg-sky-500/5' : 'hover:bg-[#141C28]/60'}>
+                    <td className="font-mono-num px-4 py-3 font-semibold text-white">
+                      <span className="inline-flex items-center gap-1.5">
+                        {row.rank === 1 && <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />}
+                        #{row.rank}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link href={`/u/${row.handle}`} className="font-medium text-white hover:underline">
+                        {row.displayName}
+                      </Link>
+                      <span className="ml-2 text-xs text-[#94A3B8]">@{row.handle}</span>
+                      {row.isMe && (
+                        <span className="ml-2 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                          YOU
+                        </span>
+                      )}
+                    </td>
+                    <td className="font-mono-num px-4 py-3 text-right font-semibold text-emerald-400">
+                      {row.qualifyingDays}d
+                    </td>
+                    <td className="font-mono-num px-4 py-3 text-right text-[#CBD5E1]">
+                      {row.cappedActivityScore}
+                    </td>
+                    <td className="font-mono-num px-4 py-3 text-right text-amber-300">
+                      <span className="inline-flex items-center gap-1">
+                        <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                        {row.currentStreak}d
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

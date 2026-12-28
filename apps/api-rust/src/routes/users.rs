@@ -1,16 +1,21 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     Json,
 };
+use serde::Deserialize;
+use serde_json::json;
 
-use crate::auth::{authenticate_any, authenticate_session_only};
+use crate::auth::{
+    authenticate_any, authenticate_session_only, authenticate_session_read, require_admin,
+};
 use crate::error::ApiError;
 use crate::models::{
-    NotificationPreferences, PracticeAttemptView, PracticeSummaryResponse, PublicProfileResponse,
-    RecordPracticeAttemptRequest, RegisterPushDeviceRequest, UpdateMeRequest,
-    UpdateNotificationPreferencesRequest, User, UserExportArchive,
+    AuditLogEntry, NotificationPreferences, PracticeAttemptView, PracticeSummaryResponse,
+    PublicProfileResponse, RecordPracticeAttemptRequest, RegisterPushDeviceRequest,
+    UpdateMeRequest, UpdateNotificationPreferencesRequest, User, UserExportArchive,
 };
+use crate::security::extract_client_ip;
 use crate::AppState;
 
 pub async fn get_me(
@@ -27,7 +32,12 @@ pub async fn update_me(
     Json(body): Json<UpdateMeRequest>,
 ) -> Result<Json<User>, ApiError> {
     let ctx = authenticate_session_only(&headers, &state.store, &state.config.auth_secret).await?;
+    let ip = extract_client_ip(&headers);
     let updated = state.store.update_user(ctx.user.id, body).await?;
+    let _ = state
+        .store
+        .record_audit_log(Some(ctx.user.id), Some(&ip), "account.updated", json!({}))
+        .await;
     Ok(Json(updated))
 }
 
@@ -35,7 +45,7 @@ pub async fn export_me(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<UserExportArchive>, ApiError> {
-    let ctx = authenticate_session_only(&headers, &state.store, &state.config.auth_secret).await?;
+    let ctx = authenticate_session_read(&headers, &state.store, &state.config.auth_secret).await?;
     let archive = state.store.export_user_data(ctx.user.id).await?;
     Ok(Json(archive))
 }
@@ -45,8 +55,45 @@ pub async fn delete_me(
     headers: HeaderMap,
 ) -> Result<StatusCode, ApiError> {
     let ctx = authenticate_session_only(&headers, &state.store, &state.config.auth_secret).await?;
+    let ip = extract_client_ip(&headers);
+    let _ = state
+        .store
+        .record_audit_log(Some(ctx.user.id), Some(&ip), "account.deleted", json!({}))
+        .await;
     state.store.delete_user(ctx.user.id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct AuditQuery {
+    pub limit: Option<usize>,
+}
+
+pub async fn get_my_audit_logs(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<AuditQuery>,
+) -> Result<Json<Vec<AuditLogEntry>>, ApiError> {
+    let ctx = authenticate_session_read(&headers, &state.store, &state.config.auth_secret).await?;
+    let logs = state
+        .store
+        .list_audit_logs(Some(ctx.user.id), query.limit.unwrap_or(25))
+        .await?;
+    Ok(Json(logs))
+}
+
+pub async fn get_admin_audit_logs(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<AuditQuery>,
+) -> Result<Json<Vec<AuditLogEntry>>, ApiError> {
+    let ctx = authenticate_session_read(&headers, &state.store, &state.config.auth_secret).await?;
+    require_admin(&ctx)?;
+    let logs = state
+        .store
+        .list_audit_logs(None, query.limit.unwrap_or(100))
+        .await?;
+    Ok(Json(logs))
 }
 
 pub async fn get_profile(

@@ -8,7 +8,7 @@ use axum::{
 use chrono::Utc;
 use serde::Deserialize;
 
-use crate::auth::authenticate_any;
+use crate::auth::{authenticate_any, authenticate_any_mutation};
 use crate::error::ApiError;
 use crate::models::{AnalyticsOverview, SyncActivityRequest, SyncActivityResponse};
 use crate::validation::validate_sync_request;
@@ -24,7 +24,7 @@ pub async fn sync_activity(
     headers: HeaderMap,
     Json(body): Json<SyncActivityRequest>,
 ) -> Result<Json<SyncActivityResponse>, ApiError> {
-    let ctx = authenticate_any(&headers, &state.store, &state.config.auth_secret).await?;
+    let ctx = authenticate_any_mutation(&headers, &state.store, &state.config.auth_secret).await?;
     state
         .limiter
         .check(&format!("sync:{}", ctx.user.id), 60, Duration::from_secs(60))

@@ -11,14 +11,14 @@ use uuid::Uuid;
 use crate::error::ApiError;
 use crate::models::{
     apply_goal_met_to_streak, effective_streak, is_goal_met, ActivityEventInput,
-    ActivitySnapshot, AnalyticsOverview, AnalyticsTotals, ApiTokenView, CreateQuestRequest,
-    DailyActivityRow, FriendEntry, LanguageActivityRow, MilestoneFeedItem, NotificationPreferences,
-    PracticeAttemptView, PracticeSummaryResponse, PublicDaySummary, PublicProfileResponse,
-    QuestParticipantView, QuestView, RecordPracticeAttemptRequest, RegisterPushDeviceRequest,
-    StreakSnapshot, SyncActivityResponse, UpdateMeRequest, UpdateNotificationPreferencesRequest,
-    User, UserExportArchive, WeeklyLeaderboardEntry,
+    ActivitySnapshot, AnalyticsOverview, AnalyticsTotals, ApiTokenView, AuditLogEntry,
+    CreateQuestRequest, DailyActivityRow, FriendEntry, LanguageActivityRow, MilestoneFeedItem,
+    NotificationPreferences, PracticeAttemptView, PracticeSummaryResponse, PublicDaySummary,
+    PublicProfileResponse, QuestParticipantView, QuestView, RecordPracticeAttemptRequest,
+    RegisterPushDeviceRequest, StreakSnapshot, SyncActivityResponse, UpdateMeRequest,
+    UpdateNotificationPreferencesRequest, User, UserExportArchive, WeeklyLeaderboardEntry,
 };
-use crate::store::{empty_daily_row, OAuthUserProfile, Store};
+use crate::store::{empty_daily_row, OAuthUserProfile, Store, UserAuthSecrets};
 use crate::validation::{local_date_for_tz, sanitize_handle, validate_update_me};
 
 pub struct PgStore {
@@ -59,7 +59,9 @@ impl PgStore {
 
     pub async fn run_migrations(&self) -> Result<(), ApiError> {
         let ready: bool = sqlx::query_scalar(
-            "SELECT to_regclass('public.users') IS NOT NULL AND to_regclass('public.practice_attempts') IS NOT NULL",
+            "SELECT to_regclass('public.users') IS NOT NULL
+                AND to_regclass('public.practice_attempts') IS NOT NULL
+                AND to_regclass('public.audit_logs') IS NOT NULL",
         )
         .fetch_one(&self.pool)
         .await
@@ -77,11 +79,16 @@ impl PgStore {
             .execute(&self.pool)
             .await
             .map_err(|e| ApiError::Internal(format!("Migration 0002 failed: {e}")))?;
+        sqlx::raw_sql(include_str!("../../migrations/0003_auth_security.sql"))
+            .execute(&self.pool)
+            .await
+            .map_err(|e| ApiError::Internal(format!("Migration 0003 failed: {e}")))?;
         Ok(())
     }
 }
 
 fn map_user(row: &sqlx::postgres::PgRow) -> User {
+    let pw_hash: Option<String> = row.try_get("password_hash").ok().flatten();
     User {
         id: row.get("id"),
         handle: row.get("handle"),
@@ -96,8 +103,34 @@ fn map_user(row: &sqlx::postgres::PgRow) -> User {
         goal_min_files: row.get("goal_min_files"),
         privacy_visibility: row.get("privacy_visibility"),
         share_languages: row.get("share_languages"),
+        role: row
+            .try_get::<String, _>("role")
+            .unwrap_or_else(|_| "member".to_string()),
+        mfa_enabled: row.try_get::<bool, _>("mfa_enabled").unwrap_or(false),
+        has_password: pw_hash.is_some(),
         created_at: row.get("created_at"),
         updated_at: row.get("updated_at"),
+    }
+}
+
+fn map_user_auth(row: &sqlx::postgres::PgRow) -> UserAuthSecrets {
+    let recovery_val: serde_json::Value = row
+        .try_get("mfa_recovery_hashes")
+        .unwrap_or_else(|_| serde_json::Value::Array(Vec::new()));
+    let recovery_hashes = recovery_val
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    UserAuthSecrets {
+        user: map_user(row),
+        password_hash: row.try_get("password_hash").ok().flatten(),
+        mfa_secret_enc: row.try_get("mfa_secret_enc").ok().flatten(),
+        mfa_pending_secret_enc: row.try_get("mfa_pending_secret_enc").ok().flatten(),
+        mfa_recovery_hashes: recovery_hashes,
     }
 }
 
@@ -124,6 +157,35 @@ impl Store for PgStore {
         }
 
         let mut tx = self.pool.begin().await.map_err(map_err)?;
+
+        if profile.email_verified {
+            if let Some(ref em) = profile.email {
+                let email_norm = em.trim().to_ascii_lowercase();
+                if let Some(existing_user_row) =
+                    sqlx::query("SELECT * FROM users WHERE LOWER(email) = LOWER($1)")
+                        .bind(&email_norm)
+                        .fetch_optional(&mut *tx)
+                        .await
+                        .map_err(map_err)?
+                {
+                    let user = map_user(&existing_user_row);
+                    sqlx::query(
+                        "INSERT INTO oauth_accounts (user_id, provider, provider_user_id)
+                         VALUES ($1, $2, $3)
+                         ON CONFLICT (provider, provider_user_id) DO NOTHING",
+                    )
+                    .bind(user.id)
+                    .bind(&profile.provider)
+                    .bind(&profile.provider_user_id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(map_err)?;
+                    tx.commit().await.map_err(map_err)?;
+                    return Ok(user);
+                }
+            }
+        }
+
         let base_handle = sanitize_handle(&profile.handle_hint);
         let mut handle = base_handle.clone();
         let mut suffix = 1u32;
@@ -140,15 +202,23 @@ impl Store for PgStore {
             handle = format!("{base_handle}_{suffix}");
         }
 
+        let user_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(map_err)?;
+        let role = if user_count == 0 { "admin" } else { "member" };
+
         let user_row = sqlx::query(
-            "INSERT INTO users (handle, display_name, email, avatar_url)
-             VALUES ($1, $2, $3, $4)
+            "INSERT INTO users (handle, display_name, email, email_verified, avatar_url, role)
+             VALUES ($1, $2, $3, $4, $5, $6)
              RETURNING *",
         )
         .bind(&handle)
         .bind(&profile.display_name)
-        .bind(&profile.email)
+        .bind(profile.email.map(|e| e.to_ascii_lowercase()))
+        .bind(profile.email_verified)
         .bind(&profile.avatar_url)
+        .bind(role)
         .fetch_one(&mut *tx)
         .await
         .map_err(map_err)?;
@@ -174,6 +244,238 @@ impl Store for PgStore {
 
         tx.commit().await.map_err(map_err)?;
         Ok(user)
+    }
+
+    async fn create_password_user(
+        &self,
+        email: &str,
+        handle: &str,
+        display_name: &str,
+        password_hash: &str,
+    ) -> Result<User, ApiError> {
+        let mut tx = self.pool.begin().await.map_err(map_err)?;
+        let email_norm = email.trim().to_ascii_lowercase();
+        let handle_norm = handle.trim().to_ascii_lowercase();
+
+        let email_taken: Option<Uuid> =
+            sqlx::query_scalar("SELECT id FROM users WHERE LOWER(email) = LOWER($1)")
+                .bind(&email_norm)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(map_err)?;
+        if email_taken.is_some() {
+            return Err(ApiError::Conflict(
+                "An account with this email already exists".to_string(),
+            ));
+        }
+
+        let handle_taken: Option<Uuid> =
+            sqlx::query_scalar("SELECT id FROM users WHERE handle = $1")
+                .bind(&handle_norm)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(map_err)?;
+        if handle_taken.is_some() {
+            return Err(ApiError::Conflict("Handle is already taken".to_string()));
+        }
+
+        let user_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(map_err)?;
+        let role = if user_count == 0 { "admin" } else { "member" };
+
+        let row = sqlx::query(
+            "INSERT INTO users (handle, display_name, email, password_hash, role)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING *",
+        )
+        .bind(&handle_norm)
+        .bind(display_name)
+        .bind(&email_norm)
+        .bind(password_hash)
+        .bind(role)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(map_err)?;
+        let user = map_user(&row);
+
+        sqlx::query("INSERT INTO user_streaks (user_id) VALUES ($1) ON CONFLICT DO NOTHING")
+            .bind(user.id)
+            .execute(&mut *tx)
+            .await
+            .map_err(map_err)?;
+
+        tx.commit().await.map_err(map_err)?;
+        Ok(user)
+    }
+
+    async fn get_user_auth_by_identifier(
+        &self,
+        identifier: &str,
+    ) -> Result<Option<UserAuthSecrets>, ApiError> {
+        let target = identifier.trim().to_ascii_lowercase();
+        let row = sqlx::query(
+            "SELECT * FROM users WHERE handle = $1 OR LOWER(email) = $1 LIMIT 1",
+        )
+        .bind(&target)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(map_err)?;
+        Ok(row.as_ref().map(map_user_auth))
+    }
+
+    async fn get_user_auth_by_id(&self, user_id: Uuid) -> Result<Option<UserAuthSecrets>, ApiError> {
+        let row = sqlx::query("SELECT * FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(map_err)?;
+        Ok(row.as_ref().map(map_user_auth))
+    }
+
+    async fn set_pending_mfa_secret(&self, user_id: Uuid, secret_enc: &str) -> Result<(), ApiError> {
+        sqlx::query(
+            "UPDATE users SET mfa_pending_secret_enc = $2, updated_at = NOW() WHERE id = $1",
+        )
+        .bind(user_id)
+        .bind(secret_enc)
+        .execute(&self.pool)
+        .await
+        .map_err(map_err)?;
+        Ok(())
+    }
+
+    async fn enable_mfa(
+        &self,
+        user_id: Uuid,
+        secret_enc: &str,
+        recovery_hashes: &[String],
+    ) -> Result<(), ApiError> {
+        let hashes_json = json!(recovery_hashes);
+        sqlx::query(
+            "UPDATE users
+             SET mfa_enabled = TRUE,
+                 mfa_secret_enc = $2,
+                 mfa_pending_secret_enc = NULL,
+                 mfa_recovery_hashes = $3,
+                 updated_at = NOW()
+             WHERE id = $1",
+        )
+        .bind(user_id)
+        .bind(secret_enc)
+        .bind(hashes_json)
+        .execute(&self.pool)
+        .await
+        .map_err(map_err)?;
+        Ok(())
+    }
+
+    async fn update_recovery_hashes(
+        &self,
+        user_id: Uuid,
+        recovery_hashes: &[String],
+    ) -> Result<(), ApiError> {
+        sqlx::query("UPDATE users SET mfa_recovery_hashes = $2, updated_at = NOW() WHERE id = $1")
+            .bind(user_id)
+            .bind(json!(recovery_hashes))
+            .execute(&self.pool)
+            .await
+            .map_err(map_err)?;
+        Ok(())
+    }
+
+    async fn disable_mfa(&self, user_id: Uuid) -> Result<(), ApiError> {
+        sqlx::query(
+            "UPDATE users
+             SET mfa_enabled = FALSE,
+                 mfa_secret_enc = NULL,
+                 mfa_pending_secret_enc = NULL,
+                 mfa_recovery_hashes = '[]'::jsonb,
+                 updated_at = NOW()
+             WHERE id = $1",
+        )
+        .bind(user_id)
+        .execute(&self.pool)
+        .await
+        .map_err(map_err)?;
+        Ok(())
+    }
+
+    async fn update_password_hash(&self, user_id: Uuid, password_hash: &str) -> Result<(), ApiError> {
+        sqlx::query("UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1")
+            .bind(user_id)
+            .bind(password_hash)
+            .execute(&self.pool)
+            .await
+            .map_err(map_err)?;
+        Ok(())
+    }
+
+    async fn record_audit_log(
+        &self,
+        user_id: Option<Uuid>,
+        actor_ip: Option<&str>,
+        event_type: &str,
+        metadata: serde_json::Value,
+    ) -> Result<(), ApiError> {
+        sqlx::query(
+            "INSERT INTO audit_logs (user_id, actor_ip, event_type, metadata)
+             VALUES ($1, $2, $3, $4)",
+        )
+        .bind(user_id)
+        .bind(actor_ip)
+        .bind(event_type)
+        .bind(metadata)
+        .execute(&self.pool)
+        .await
+        .map_err(map_err)?;
+        Ok(())
+    }
+
+    async fn list_audit_logs(
+        &self,
+        user_id: Option<Uuid>,
+        limit: usize,
+    ) -> Result<Vec<AuditLogEntry>, ApiError> {
+        let lim = limit.clamp(1, 200) as i64;
+        let rows = if let Some(uid) = user_id {
+            sqlx::query(
+                "SELECT id, user_id, actor_ip, event_type, metadata, created_at
+                 FROM audit_logs
+                 WHERE user_id = $1
+                 ORDER BY created_at DESC
+                 LIMIT $2",
+            )
+            .bind(uid)
+            .bind(lim)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(map_err)?
+        } else {
+            sqlx::query(
+                "SELECT id, user_id, actor_ip, event_type, metadata, created_at
+                 FROM audit_logs
+                 ORDER BY created_at DESC
+                 LIMIT $1",
+            )
+            .bind(lim)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(map_err)?
+        };
+
+        Ok(rows
+            .into_iter()
+            .map(|r| AuditLogEntry {
+                id: r.get("id"),
+                user_id: r.get("user_id"),
+                actor_ip: r.get("actor_ip"),
+                event_type: r.get("event_type"),
+                metadata: r.get("metadata"),
+                created_at: r.get("created_at"),
+            })
+            .collect())
     }
 
     async fn get_user_by_id(&self, user_id: Uuid) -> Result<Option<User>, ApiError> {

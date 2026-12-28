@@ -23,8 +23,11 @@ fn test_app() -> axum::Router {
         auth_secret: "integration-test-secret-32-bytes-long".to_string(),
         github_client_id: None,
         github_client_secret: None,
+        google_client_id: None,
+        google_client_secret: None,
         enable_dev_auth: true,
         cors_origin: "http://localhost:3000".to_string(),
+        cookie_secure: false,
     };
     build_router(AppState {
         config,
@@ -614,4 +617,160 @@ async fn stage5_quests_push_notifications_and_practice_attempts_work_end_to_end(
     let (_, psummary) = send_json(&app, Method::GET, "/v1/practice/summary", Some(&alice_sess), None).await;
     assert_eq!(psummary["totalSessions"], 1);
     assert_eq!(psummary["accuracyPercent"], 80.0);
+}
+
+#[tokio::test]
+async fn email_argon2id_cookies_csrf_mfa_rbac_and_audit_logs() {
+    let app = test_app();
+
+    // 1. Register first user (admin role assigned to bootstrap account) with Argon2id
+    let reg_req = Request::builder()
+        .method(Method::POST)
+        .uri("/v1/auth/register")
+        .header("Content-Type", "application/json")
+        .body(Body::from(
+            json!({
+                "email": "founder@devora.dev",
+                "password": "StrongPassword99!",
+                "handle": "founder",
+                "displayName": "Founder"
+            })
+            .to_string(),
+        ))
+        .unwrap();
+    let reg_res = app.clone().oneshot(reg_req).await.unwrap();
+    assert_eq!(reg_res.status(), StatusCode::OK);
+
+    let set_cookies: Vec<String> = reg_res
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .map(|v| v.to_str().unwrap().to_string())
+        .collect();
+    assert!(set_cookies.iter().any(|c| c.starts_with("devora_session=") && c.contains("HttpOnly")));
+    assert!(set_cookies.iter().any(|c| c.starts_with("devora_csrf=")));
+
+    let body_bytes = reg_res.into_body().collect().await.unwrap().to_bytes();
+    let reg_json: Value = serde_json::from_slice(&body_bytes).unwrap();
+    assert_eq!(reg_json["user"]["role"], "admin");
+    assert_eq!(reg_json["user"]["hasPassword"], true);
+    let session_tok = reg_json["sessionToken"].as_str().unwrap().to_string();
+    let csrf_tok = reg_json["csrfToken"].as_str().unwrap().to_string();
+
+    // 2. Cookie-authenticated state change WITHOUT X-CSRF-Token must be rejected (403)
+    let cookie_header = format!("devora_session={session_tok}; devora_csrf={csrf_tok}");
+    let no_csrf_req = Request::builder()
+        .method(Method::PATCH)
+        .uri("/v1/me")
+        .header("Cookie", &cookie_header)
+        .header("Content-Type", "application/json")
+        .body(Body::from(json!({ "bio": "blocked" }).to_string()))
+        .unwrap();
+    let no_csrf_res = app.clone().oneshot(no_csrf_req).await.unwrap();
+    assert_eq!(no_csrf_res.status(), StatusCode::FORBIDDEN);
+
+    // 3. Cookie-authenticated state change WITH valid X-CSRF-Token succeeds
+    let with_csrf_req = Request::builder()
+        .method(Method::PATCH)
+        .uri("/v1/me")
+        .header("Cookie", &cookie_header)
+        .header("X-CSRF-Token", &csrf_tok)
+        .header("Content-Type", "application/json")
+        .body(Body::from(json!({ "bio": "verified" }).to_string()))
+        .unwrap();
+    let with_csrf_res = app.clone().oneshot(with_csrf_req).await.unwrap();
+    assert_eq!(with_csrf_res.status(), StatusCode::OK);
+
+    // 4. Enable TOTP MFA & test login challenge + single-use recovery code
+    let (mfa_setup_st, mfa_setup_json) =
+        send_json(&app, Method::POST, "/v1/auth/mfa/setup", Some(&session_tok), None).await;
+    assert_eq!(mfa_setup_st, StatusCode::OK);
+    let secret_b32 = mfa_setup_json["secretBase32"].as_str().unwrap();
+    let now_secs = Utc::now().timestamp().max(0) as u64;
+    let code = devora_api::security::compute_totp_at(secret_b32, now_secs).unwrap();
+
+    let (ver_st, ver_json) = send_json(
+        &app,
+        Method::POST,
+        "/v1/auth/mfa/verify-setup",
+        Some(&session_tok),
+        Some(json!({ "code": code })),
+    )
+    .await;
+    assert_eq!(ver_st, StatusCode::OK);
+    let recovery_code = ver_json["recoveryCodes"][0].as_str().unwrap().to_string();
+
+    // Bad password rejected
+    let (bad_login, _) = send_json(
+        &app,
+        Method::POST,
+        "/v1/auth/login",
+        None,
+        Some(json!({ "identifier": "founder@devora.dev", "password": "WrongPassword1!" })),
+    )
+    .await;
+    assert_eq!(bad_login, StatusCode::UNAUTHORIZED);
+
+    // Correct password triggers MFA challenge (no session yet)
+    let (mfa_login_st, mfa_login_json) = send_json(
+        &app,
+        Method::POST,
+        "/v1/auth/login",
+        None,
+        Some(json!({ "identifier": "founder@devora.dev", "password": "StrongPassword99!" })),
+    )
+    .await;
+    assert_eq!(mfa_login_st, StatusCode::OK);
+    assert_eq!(mfa_login_json["mfaRequired"], true);
+    let challenge = mfa_login_json["mfaChallengeToken"].as_str().unwrap();
+
+    // Complete MFA using recovery code (single-use)
+    let (chal_ok, chal_json) = send_json(
+        &app,
+        Method::POST,
+        "/v1/auth/mfa/challenge",
+        None,
+        Some(json!({ "challengeToken": challenge, "code": recovery_code })),
+    )
+    .await;
+    assert_eq!(chal_ok, StatusCode::OK);
+    assert!(chal_json["sessionToken"].as_str().unwrap().starts_with("dv_sess_"));
+
+    // 5. Register second user (member role) -> RBAC blocks admin audit endpoint
+    let (reg2_st, reg2_json) = send_json(
+        &app,
+        Method::POST,
+        "/v1/auth/register",
+        None,
+        Some(json!({
+            "email": "member@devora.dev",
+            "password": "MemberPassword9!",
+            "handle": "member1"
+        })),
+    )
+    .await;
+    assert_eq!(reg2_st, StatusCode::OK);
+    assert_eq!(reg2_json["user"]["role"], "member");
+    let member_sess = reg2_json["sessionToken"].as_str().unwrap();
+
+    let (rbac_denied, _) = send_json(
+        &app,
+        Method::GET,
+        "/v1/admin/audit-logs",
+        Some(member_sess),
+        None,
+    )
+    .await;
+    assert_eq!(rbac_denied, StatusCode::FORBIDDEN);
+
+    let (admin_ok, admin_logs) = send_json(
+        &app,
+        Method::GET,
+        "/v1/admin/audit-logs",
+        Some(&session_tok),
+        None,
+    )
+    .await;
+    assert_eq!(admin_ok, StatusCode::OK);
+    assert!(admin_logs.as_array().unwrap().len() >= 3);
 }

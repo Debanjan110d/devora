@@ -18,8 +18,42 @@ pub struct User {
     pub goal_min_files: i16,
     pub privacy_visibility: String,
     pub share_languages: bool,
+    #[serde(default = "default_role")]
+    pub role: String,
+    #[serde(default)]
+    pub mfa_enabled: bool,
+    #[serde(default)]
+    pub has_password: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+fn default_role() -> String {
+    "member".to_string()
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuditLogEntry {
+    pub id: Uuid,
+    pub user_id: Option<Uuid>,
+    pub actor_ip: Option<String>,
+    pub event_type: String,
+    pub metadata: serde_json::Value,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MfaSetupResponse {
+    pub secret_base32: String,
+    pub otpauth_uri: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MfaRecoveryResponse {
+    pub recovery_codes: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

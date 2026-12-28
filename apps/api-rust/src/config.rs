@@ -8,8 +8,11 @@ pub struct AppConfig {
     pub auth_secret: String,
     pub github_client_id: Option<String>,
     pub github_client_secret: Option<String>,
+    pub google_client_id: Option<String>,
+    pub google_client_secret: Option<String>,
     pub enable_dev_auth: bool,
     pub cors_origin: String,
+    pub cookie_secure: bool,
 }
 
 impl AppConfig {
@@ -39,6 +42,12 @@ impl AppConfig {
         let github_client_secret = env::var("GITHUB_CLIENT_SECRET")
             .ok()
             .filter(|s| !s.trim().is_empty());
+        let google_client_id = env::var("GOOGLE_CLIENT_ID")
+            .ok()
+            .filter(|s| !s.trim().is_empty());
+        let google_client_secret = env::var("GOOGLE_CLIENT_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty());
 
         let enable_dev_auth = env::var("ENABLE_DEV_AUTH")
             .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
@@ -49,6 +58,10 @@ impl AppConfig {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "http://localhost:3000".to_string());
 
+        let cookie_secure = env::var("COOKIE_SECURE")
+            .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
+            .unwrap_or_else(|_| env::var("VERCEL").is_ok() || cors_origin.starts_with("https://"));
+
         Self {
             port,
             database_url,
@@ -56,8 +69,11 @@ impl AppConfig {
             auth_secret,
             github_client_id,
             github_client_secret,
+            google_client_id,
+            google_client_secret,
             enable_dev_auth,
             cors_origin,
+            cookie_secure,
         }
     }
 }

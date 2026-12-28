@@ -6,11 +6,11 @@ use uuid::Uuid;
 
 use crate::error::ApiError;
 use crate::models::{
-    ActivityEventInput, AnalyticsOverview, ApiTokenView, CreateQuestRequest, FriendEntry,
-    MilestoneFeedItem, NotificationPreferences, PracticeAttemptView, PracticeSummaryResponse,
-    PublicProfileResponse, QuestView, RecordPracticeAttemptRequest, RegisterPushDeviceRequest,
-    SyncActivityResponse, UpdateMeRequest, UpdateNotificationPreferencesRequest, User,
-    UserExportArchive, WeeklyLeaderboardEntry,
+    ActivityEventInput, AnalyticsOverview, ApiTokenView, AuditLogEntry, CreateQuestRequest,
+    FriendEntry, MilestoneFeedItem, NotificationPreferences, PracticeAttemptView,
+    PracticeSummaryResponse, PublicProfileResponse, QuestView, RecordPracticeAttemptRequest,
+    RegisterPushDeviceRequest, SyncActivityResponse, UpdateMeRequest,
+    UpdateNotificationPreferencesRequest, User, UserExportArchive, WeeklyLeaderboardEntry,
 };
 
 pub mod memory;
@@ -19,18 +19,74 @@ pub mod postgres;
 pub type DynStore = Arc<dyn Store>;
 
 #[derive(Clone, Debug)]
+pub struct UserAuthSecrets {
+    pub user: User,
+    pub password_hash: Option<String>,
+    pub mfa_secret_enc: Option<String>,
+    pub mfa_pending_secret_enc: Option<String>,
+    pub mfa_recovery_hashes: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
 pub struct OAuthUserProfile {
     pub provider: String,
     pub provider_user_id: String,
     pub handle_hint: String,
     pub display_name: String,
     pub email: Option<String>,
+    pub email_verified: bool,
     pub avatar_url: Option<String>,
 }
 
 #[async_trait]
 pub trait Store: Send + Sync {
     async fn upsert_oauth_user(&self, profile: OAuthUserProfile) -> Result<User, ApiError>;
+    async fn create_password_user(
+        &self,
+        email: &str,
+        handle: &str,
+        display_name: &str,
+        password_hash: &str,
+    ) -> Result<User, ApiError>;
+    async fn get_user_auth_by_identifier(
+        &self,
+        identifier: &str,
+    ) -> Result<Option<UserAuthSecrets>, ApiError>;
+    async fn get_user_auth_by_id(&self, user_id: Uuid) -> Result<Option<UserAuthSecrets>, ApiError>;
+    async fn set_pending_mfa_secret(
+        &self,
+        user_id: Uuid,
+        secret_enc: &str,
+    ) -> Result<(), ApiError>;
+    async fn enable_mfa(
+        &self,
+        user_id: Uuid,
+        secret_enc: &str,
+        recovery_hashes: &[String],
+    ) -> Result<(), ApiError>;
+    async fn update_recovery_hashes(
+        &self,
+        user_id: Uuid,
+        recovery_hashes: &[String],
+    ) -> Result<(), ApiError>;
+    async fn disable_mfa(&self, user_id: Uuid) -> Result<(), ApiError>;
+    async fn update_password_hash(
+        &self,
+        user_id: Uuid,
+        password_hash: &str,
+    ) -> Result<(), ApiError>;
+    async fn record_audit_log(
+        &self,
+        user_id: Option<Uuid>,
+        actor_ip: Option<&str>,
+        event_type: &str,
+        metadata: serde_json::Value,
+    ) -> Result<(), ApiError>;
+    async fn list_audit_logs(
+        &self,
+        user_id: Option<Uuid>,
+        limit: usize,
+    ) -> Result<Vec<AuditLogEntry>, ApiError>;
     async fn get_user_by_id(&self, user_id: Uuid) -> Result<Option<User>, ApiError>;
     async fn get_user_by_handle(&self, handle: &str) -> Result<Option<User>, ApiError>;
     async fn update_user(&self, user_id: Uuid, patch: UpdateMeRequest) -> Result<User, ApiError>;

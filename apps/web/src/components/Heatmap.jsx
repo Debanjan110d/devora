@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { buildHeatmapWeeks } from '../lib/heatmap';
 
 const TIER_CLASSES = [
-  'bg-[#161C24] border-[#1F2937]',
-  'bg-emerald-950/80 border-emerald-900',
-  'bg-emerald-700/80 border-emerald-600',
+  'bg-[#141C28] border-[#1E293B]',
+  'bg-emerald-950/90 border-emerald-900',
+  'bg-emerald-700/85 border-emerald-600',
   'bg-emerald-500/85 border-emerald-400',
   'bg-emerald-400 border-emerald-300'
 ];
@@ -32,7 +32,7 @@ export default function Heatmap({ days, endDate, goalMinEdits }) {
                     onMouseEnter={() => setHovered(cell)}
                     onFocus={() => setHovered(cell)}
                     aria-label={`${cell.date}: ${cell.editEventCount} edits, goal ${cell.goalMet ? 'met' : 'not met'}`}
-                    className={`h-3 w-3 rounded-[2px] border transition-transform hover:scale-125 focus:outline-none focus:ring-1 focus:ring-amber-400 ${TIER_CLASSES[cell.level]}`}
+                    className={`h-3 w-3 rounded-[3px] border transition-transform duration-150 hover:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 ${TIER_CLASSES[cell.level]}`}
                   />
                 );
               })}
@@ -41,13 +41,13 @@ export default function Heatmap({ days, endDate, goalMinEdits }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9CA3AF]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
         <div className="font-mono-num min-h-[1rem]">
           {hovered ? (
             <span>
-              <strong className="text-[#E5E7EB]">{hovered.date}</strong> — {hovered.editEventCount} edits · +
+              <strong className="text-[#F1F5F9]">{hovered.date}</strong> — {hovered.editEventCount} edits · +
               {hovered.charactersAdded} / -{hovered.charactersDeleted} chars · {hovered.filesModified} files ·{' '}
-              <span className={hovered.goalMet ? 'text-emerald-400' : 'text-[#9CA3AF]'}>
+              <span className={hovered.goalMet ? 'text-emerald-400' : 'text-[#94A3B8]'}>
                 {hovered.goalMet ? 'Goal met' : 'Below goal'}
               </span>
             </span>

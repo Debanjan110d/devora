@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #0b0f14;
-  --bg-surface: #11161d;
-  --bg-elevated: #161c24;
-  --border-subtle: #1f2937;
-  --text-primary: #e5e7eb;
-  --text-muted: #9ca3af;
+  --bg-canvas: #06090f;
+  --bg-surface: #0d121a;
+  --bg-elevated: #141c28;
+  --border-subtle: #1e293b;
+  --border-hover: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-primary: #3b82f6;
   --accent-streak: #f59e0b;
   --accent-goal: #10b981;
-  --accent-info: #38bdf8;
+  --accent-danger: #ef4444;
 }
 
 body {
@@ -17,6 +20,12 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+[role="button"] {
+  cursor: pointer;
 }
 
 .font-mono-num {

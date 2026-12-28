@@ -9,14 +9,14 @@ use uuid::Uuid;
 use crate::error::ApiError;
 use crate::models::{
     apply_goal_met_to_streak, effective_streak, is_goal_met, ActivityEventInput,
-    ActivitySnapshot, AnalyticsOverview, AnalyticsTotals, ApiTokenView, CreateQuestRequest,
-    DailyActivityRow, FriendEntry, LanguageActivityRow, MilestoneFeedItem, NotificationPreferences,
-    PracticeAttemptView, PracticeSummaryResponse, PublicDaySummary, PublicProfileResponse,
-    QuestParticipantView, QuestView, RecordPracticeAttemptRequest, RegisterPushDeviceRequest,
-    StreakSnapshot, SyncActivityResponse, UpdateMeRequest, UpdateNotificationPreferencesRequest,
-    User, UserExportArchive, WeeklyLeaderboardEntry,
+    ActivitySnapshot, AnalyticsOverview, AnalyticsTotals, ApiTokenView, AuditLogEntry,
+    CreateQuestRequest, DailyActivityRow, FriendEntry, LanguageActivityRow, MilestoneFeedItem,
+    NotificationPreferences, PracticeAttemptView, PracticeSummaryResponse, PublicDaySummary,
+    PublicProfileResponse, QuestParticipantView, QuestView, RecordPracticeAttemptRequest,
+    RegisterPushDeviceRequest, StreakSnapshot, SyncActivityResponse, UpdateMeRequest,
+    UpdateNotificationPreferencesRequest, User, UserExportArchive, WeeklyLeaderboardEntry,
 };
-use crate::store::{empty_daily_row, OAuthUserProfile, Store};
+use crate::store::{empty_daily_row, OAuthUserProfile, Store, UserAuthSecrets};
 use crate::validation::{local_date_for_tz, sanitize_handle, validate_update_me};
 
 #[derive(Clone, Debug)]
@@ -70,9 +70,19 @@ struct StoredQuest {
     participants: HashMap<Uuid, i32>,
 }
 
+#[derive(Clone, Debug, Default)]
+struct StoredAuthMeta {
+    password_hash: Option<String>,
+    mfa_secret_enc: Option<String>,
+    mfa_pending_secret_enc: Option<String>,
+    mfa_recovery_hashes: Vec<String>,
+}
+
 #[derive(Default)]
 struct MemDb {
     users: HashMap<Uuid, User>,
+    auth_meta: HashMap<Uuid, StoredAuthMeta>,
+    audit_logs: Vec<AuditLogEntry>,
     oauth_index: HashMap<(String, String), Uuid>,
     tokens: HashMap<Uuid, StoredToken>,
     seen_event_ids: HashMap<Uuid, StoredEvent>,
@@ -194,6 +204,24 @@ impl Store for MemoryStore {
             }
         }
 
+        // Link to an existing account when OAuth provider verifies the same email
+        if profile.email_verified {
+            if let Some(ref em) = profile.email {
+                let target_email = em.to_ascii_lowercase();
+                if let Some(existing_uid) = db
+                    .users
+                    .values()
+                    .find(|u| u.email.as_deref().map(|e| e.to_ascii_lowercase()) == Some(target_email.clone()))
+                    .map(|u| u.id)
+                {
+                    db.oauth_index.insert(key.clone(), existing_uid);
+                    if let Some(u) = db.users.get(&existing_uid) {
+                        return Ok(u.clone());
+                    }
+                }
+            }
+        }
+
         let base_handle = sanitize_handle(&profile.handle_hint);
         let mut handle = base_handle.clone();
         let mut suffix = 1u32;
@@ -203,11 +231,12 @@ impl Store for MemoryStore {
         }
 
         let now = Utc::now();
+        let role = if db.users.is_empty() { "admin" } else { "member" }.to_string();
         let user = User {
             id: Uuid::new_v4(),
             handle,
             display_name: profile.display_name,
-            email: profile.email,
+            email: profile.email.map(|e| e.to_ascii_lowercase()),
             avatar_url: profile.avatar_url,
             bio: String::new(),
             timezone: "UTC".to_string(),
@@ -217,6 +246,9 @@ impl Store for MemoryStore {
             goal_min_files: 1,
             privacy_visibility: "friends".to_string(),
             share_languages: true,
+            role,
+            mfa_enabled: false,
+            has_password: false,
             created_at: now,
             updated_at: now,
         };
@@ -233,6 +265,206 @@ impl Store for MemoryStore {
             },
         );
         Ok(user)
+    }
+
+    async fn create_password_user(
+        &self,
+        email: &str,
+        handle: &str,
+        display_name: &str,
+        password_hash: &str,
+    ) -> Result<User, ApiError> {
+        let mut db = self.db.write().await;
+        let email_norm = email.to_ascii_lowercase();
+        let handle_norm = handle.to_ascii_lowercase();
+        if db
+            .users
+            .values()
+            .any(|u| u.email.as_deref().map(|e| e.to_ascii_lowercase()) == Some(email_norm.clone()))
+        {
+            return Err(ApiError::Conflict("An account with this email already exists".to_string()));
+        }
+        if db.users.values().any(|u| u.handle == handle_norm) {
+            return Err(ApiError::Conflict("Handle is already taken".to_string()));
+        }
+
+        let now = Utc::now();
+        let role = if db.users.is_empty() { "admin" } else { "member" }.to_string();
+        let user = User {
+            id: Uuid::new_v4(),
+            handle: handle_norm,
+            display_name: display_name.to_string(),
+            email: Some(email_norm),
+            avatar_url: None,
+            bio: String::new(),
+            timezone: "UTC".to_string(),
+            timezone_changed_at: None,
+            goal_min_edits: 30,
+            goal_min_chars: 250,
+            goal_min_files: 1,
+            privacy_visibility: "friends".to_string(),
+            share_languages: true,
+            role,
+            mfa_enabled: false,
+            has_password: true,
+            created_at: now,
+            updated_at: now,
+        };
+        db.users.insert(user.id, user.clone());
+        db.auth_meta.insert(
+            user.id,
+            StoredAuthMeta {
+                password_hash: Some(password_hash.to_string()),
+                ..Default::default()
+            },
+        );
+        db.streaks.insert(
+            user.id,
+            StreakSnapshot {
+                current_streak: 0,
+                longest_streak: 0,
+                last_completed_date: None,
+                total_qualifying_days: 0,
+            },
+        );
+        Ok(user)
+    }
+
+    async fn get_user_auth_by_identifier(
+        &self,
+        identifier: &str,
+    ) -> Result<Option<UserAuthSecrets>, ApiError> {
+        let db = self.db.read().await;
+        let target = identifier.trim().to_ascii_lowercase();
+        let Some(user) = db.users.values().find(|u| {
+            u.handle == target
+                || u.email.as_deref().map(|e| e.to_ascii_lowercase()) == Some(target.clone())
+        }) else {
+            return Ok(None);
+        };
+        let meta = db.auth_meta.get(&user.id).cloned().unwrap_or_default();
+        Ok(Some(UserAuthSecrets {
+            user: user.clone(),
+            password_hash: meta.password_hash,
+            mfa_secret_enc: meta.mfa_secret_enc,
+            mfa_pending_secret_enc: meta.mfa_pending_secret_enc,
+            mfa_recovery_hashes: meta.mfa_recovery_hashes,
+        }))
+    }
+
+    async fn get_user_auth_by_id(&self, user_id: Uuid) -> Result<Option<UserAuthSecrets>, ApiError> {
+        let db = self.db.read().await;
+        let Some(user) = db.users.get(&user_id) else {
+            return Ok(None);
+        };
+        let meta = db.auth_meta.get(&user_id).cloned().unwrap_or_default();
+        Ok(Some(UserAuthSecrets {
+            user: user.clone(),
+            password_hash: meta.password_hash,
+            mfa_secret_enc: meta.mfa_secret_enc,
+            mfa_pending_secret_enc: meta.mfa_pending_secret_enc,
+            mfa_recovery_hashes: meta.mfa_recovery_hashes,
+        }))
+    }
+
+    async fn set_pending_mfa_secret(&self, user_id: Uuid, secret_enc: &str) -> Result<(), ApiError> {
+        let mut db = self.db.write().await;
+        let meta = db.auth_meta.entry(user_id).or_default();
+        meta.mfa_pending_secret_enc = Some(secret_enc.to_string());
+        Ok(())
+    }
+
+    async fn enable_mfa(
+        &self,
+        user_id: Uuid,
+        secret_enc: &str,
+        recovery_hashes: &[String],
+    ) -> Result<(), ApiError> {
+        let mut db = self.db.write().await;
+        if let Some(u) = db.users.get_mut(&user_id) {
+            u.mfa_enabled = true;
+            u.updated_at = Utc::now();
+        }
+        let meta = db.auth_meta.entry(user_id).or_default();
+        meta.mfa_secret_enc = Some(secret_enc.to_string());
+        meta.mfa_pending_secret_enc = None;
+        meta.mfa_recovery_hashes = recovery_hashes.to_vec();
+        Ok(())
+    }
+
+    async fn update_recovery_hashes(
+        &self,
+        user_id: Uuid,
+        recovery_hashes: &[String],
+    ) -> Result<(), ApiError> {
+        let mut db = self.db.write().await;
+        let meta = db.auth_meta.entry(user_id).or_default();
+        meta.mfa_recovery_hashes = recovery_hashes.to_vec();
+        Ok(())
+    }
+
+    async fn disable_mfa(&self, user_id: Uuid) -> Result<(), ApiError> {
+        let mut db = self.db.write().await;
+        if let Some(u) = db.users.get_mut(&user_id) {
+            u.mfa_enabled = false;
+            u.updated_at = Utc::now();
+        }
+        let meta = db.auth_meta.entry(user_id).or_default();
+        meta.mfa_secret_enc = None;
+        meta.mfa_pending_secret_enc = None;
+        meta.mfa_recovery_hashes.clear();
+        Ok(())
+    }
+
+    async fn update_password_hash(&self, user_id: Uuid, password_hash: &str) -> Result<(), ApiError> {
+        let mut db = self.db.write().await;
+        if let Some(u) = db.users.get_mut(&user_id) {
+            u.has_password = true;
+            u.updated_at = Utc::now();
+        }
+        let meta = db.auth_meta.entry(user_id).or_default();
+        meta.password_hash = Some(password_hash.to_string());
+        Ok(())
+    }
+
+    async fn record_audit_log(
+        &self,
+        user_id: Option<Uuid>,
+        actor_ip: Option<&str>,
+        event_type: &str,
+        metadata: serde_json::Value,
+    ) -> Result<(), ApiError> {
+        let mut db = self.db.write().await;
+        db.audit_logs.push(AuditLogEntry {
+            id: Uuid::new_v4(),
+            user_id,
+            actor_ip: actor_ip.map(str::to_string),
+            event_type: event_type.to_string(),
+            metadata,
+            created_at: Utc::now(),
+        });
+        if db.audit_logs.len() > 2000 {
+            let drain_count = db.audit_logs.len() - 2000;
+            db.audit_logs.drain(..drain_count);
+        }
+        Ok(())
+    }
+
+    async fn list_audit_logs(
+        &self,
+        user_id: Option<Uuid>,
+        limit: usize,
+    ) -> Result<Vec<AuditLogEntry>, ApiError> {
+        let db = self.db.read().await;
+        let mut items: Vec<AuditLogEntry> = db
+            .audit_logs
+            .iter()
+            .filter(|a| user_id.map(|uid| a.user_id == Some(uid)).unwrap_or(true))
+            .cloned()
+            .collect();
+        items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        items.truncate(limit.clamp(1, 200));
+        Ok(items)
     }
 
     async fn get_user_by_id(&self, user_id: Uuid) -> Result<Option<User>, ApiError> {
