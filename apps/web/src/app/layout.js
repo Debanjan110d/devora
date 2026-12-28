@@ -1,27 +1,9 @@
-import { Fira_Code, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/fira-code';
 import { AuthProvider } from '../components/AuthContext';
 import { ThemeProvider } from '../components/ThemeContext';
 import './globals.css';
-
-const sans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
-  display: 'swap'
-});
-
-const display = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-display',
-  display: 'swap'
-});
-
-const mono = Fira_Code({
-  subsets: ['latin'],
-  variable: '--font-mono',
-  display: 'swap'
-});
 
 export const metadata = {
   title: 'Devora — Code. Grow. Repeat.',
@@ -33,12 +15,7 @@ const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('devora_th
 
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      data-theme="light"
-      suppressHydrationWarning
-      className={`${sans.variable} ${display.variable} ${mono.variable}`}
-    >
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

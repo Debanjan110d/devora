@@ -9,6 +9,9 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
+  --font-sans: 'Plus Jakarta Sans Variable';
+  --font-display: 'Space Grotesk Variable';
+  --font-mono: 'Fira Code Variable';
   --bg-canvas: #eae7df;
   --bg-surface: rgba(255, 255, 255, 0.88);
   --bg-surface-solid: #ffffff;
