@@ -18,7 +18,8 @@ async fn main() {
         .init();
 
     let config = AppConfig::from_env();
-    let store = init_store(&config, 10).await;
+    let max_conns = if std::env::var("VERCEL").is_ok() { 2 } else { 10 };
+    let store = init_store(&config, max_conns).await;
 
     // Background 6-hour pruning task: remove raw activity_events older than 30 days
     let prune_store = store.clone();

@@ -12,10 +12,6 @@ path = "src/lib.rs"
 name = "devora-api"
 path = "src/main.rs"
 
-[[bin]]
-name = "axum"
-path = "api/axum.rs"
-
 [dependencies]
 async-trait = "0.1"
 axum = "0.8"
@@ -29,15 +25,14 @@ serde_json = "1"
 sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
-tower = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
-vercel_runtime = { version = "2.4", features = ["axum"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
+tower = "0.5"
 
 [profile.release]
 codegen-units = 1

@@ -7,10 +7,8 @@
     },
     "api": {
       "root": "apps/api-rust",
-      "framework": "axum",
-      "rewrites": [
-        { "source": "/(.*)", "destination": "/api/axum" }
-      ]
+      "framework": "rust",
+      "entrypoint": "src/main.rs"
     },
     "ai": {
       "root": "services/ai-python",

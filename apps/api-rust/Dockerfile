@@ -3,7 +3,6 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock* ./
 COPY migrations ./migrations
 COPY src ./src
-COPY api ./api
 RUN cargo build --release --bin devora-api
 
 FROM debian:bookworm-slim
