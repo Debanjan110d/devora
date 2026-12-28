@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Verify Tag Matches Package Version
         working-directory: apps/vscode-extension
@@ -37,12 +37,13 @@ jobs:
       - name: Audit Package Contents & Package VSIX
         working-directory: apps/vscode-extension
         run: |
-          npx --yes @vscode/vsce ls
-          npx --yes @vscode/vsce package --out devora-vscode-${{ github.ref_name }}.vsix
+          npx --yes @vscode/vsce@latest --version
+          npx --yes @vscode/vsce@latest ls
+          npx --yes @vscode/vsce@latest package --out devora-vscode-${{ github.ref_name }}.vsix
 
       - name: Publish to Visual Studio Marketplace (OIDC Trusted Publishing)
         working-directory: apps/vscode-extension
-        run: npx --yes @vscode/vsce publish --oidc --packagePath devora-vscode-${{ github.ref_name }}.vsix
+        run: npx --yes @vscode/vsce@latest publish --oidc --packagePath devora-vscode-${{ github.ref_name }}.vsix
 
       - uses: actions/upload-artifact@v4
         with:
