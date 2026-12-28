@@ -385,52 +385,45 @@ export default function HomePage() {
                   </button>
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    disabled={!authConfig?.googleEnabled}
-                    onClick={startGoogleOAuth}
-                    title={
-                      authConfig?.googleEnabled
-                        ? 'Continue with Google'
-                        : 'Set GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET on API to enable Google OAuth'
-                    }
-                    className="dv-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <GoogleIcon />
-                    <span>Google</span>
-                  </button>
+                {(authConfig?.googleEnabled || authConfig?.githubEnabled) && (
+                  <>
+                    <div
+                      className={`grid gap-2.5 ${
+                        authConfig.googleEnabled && authConfig.githubEnabled ? 'sm:grid-cols-2' : ''
+                      }`}
+                    >
+                      {authConfig.googleEnabled && (
+                        <button
+                          type="button"
+                          onClick={startGoogleOAuth}
+                          className="dv-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold"
+                        >
+                          <GoogleIcon />
+                          <span>Continue with Google</span>
+                        </button>
+                      )}
 
-                  <button
-                    type="button"
-                    disabled={!authConfig?.githubEnabled}
-                    onClick={startGithubOAuth}
-                    title={
-                      authConfig?.githubEnabled
-                        ? 'Continue with GitHub'
-                        : 'Set GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET on API to enable GitHub OAuth'
-                    }
-                    className="dv-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <Github className="h-4 w-4" aria-hidden="true" />
-                    <span>GitHub</span>
-                  </button>
-                </div>
+                      {authConfig.githubEnabled && (
+                        <button
+                          type="button"
+                          onClick={startGithubOAuth}
+                          className="dv-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold"
+                        >
+                          <Github className="h-4 w-4" aria-hidden="true" />
+                          <span>Continue with GitHub</span>
+                        </button>
+                      )}
+                    </div>
 
-                {authConfig && !authConfig.googleEnabled && !authConfig.githubEnabled && (
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    OAuth buttons activate automatically when <code className="text-[var(--text-secondary)]">GOOGLE_CLIENT_ID</code>{' '}
-                    / <code className="text-[var(--text-secondary)]">GITHUB_CLIENT_ID</code> are set on Vercel.
-                  </p>
+                    <div className="relative flex items-center py-0.5">
+                      <div className="flex-grow border-t border-[var(--border-subtle)]" />
+                      <span className="mx-3 flex-shrink text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                        or with email
+                      </span>
+                      <div className="flex-grow border-t border-[var(--border-subtle)]" />
+                    </div>
+                  </>
                 )}
-
-                <div className="relative flex items-center py-0.5">
-                  <div className="flex-grow border-t border-[var(--border-subtle)]" />
-                  <span className="mx-3 flex-shrink text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                    or with email
-                  </span>
-                  <div className="flex-grow border-t border-[var(--border-subtle)]" />
-                </div>
 
                 <form onSubmit={handleEmailSubmit} className="space-y-3.5">
                   {mode === 'register' ? (
