@@ -19,7 +19,7 @@ class SyncManager {
    * @param {object} deps
    * @param {string} deps.storageDir
    * @param {{ get: (k: string) => Promise<string|undefined>, store: (k: string, v: string) => Promise<void>, delete: (k: string) => Promise<void> }} deps.secretStorage
-   * @param {string} [deps.apiUrl='http://localhost:8080']
+   * @param {string} [deps.apiUrl='https://devora-ochre-five.vercel.app']
    * @param {boolean} [deps.syncEnabled=false]
    * @param {string} [deps.timeZone='']
    * @param {typeof fetch} [deps.fetchFn]
@@ -28,7 +28,7 @@ class SyncManager {
   constructor({
     storageDir,
     secretStorage,
-    apiUrl = 'http://localhost:8080',
+    apiUrl = 'https://devora-ochre-five.vercel.app',
     syncEnabled = false,
     timeZone = '',
     fetchFn,
@@ -36,7 +36,7 @@ class SyncManager {
   }) {
     this.queuePath = path.join(storageDir, 'sync-queue.json');
     this.secretStorage = secretStorage;
-    this.apiUrl = String(apiUrl || 'http://localhost:8080').replace(/\/+$/, '');
+    this.apiUrl = String(apiUrl || 'https://devora-ochre-five.vercel.app').replace(/\/+$/, '');
     this.syncEnabled = Boolean(syncEnabled);
     this.timeZone = timeZone || undefined;
     this.fetchFn = fetchFn || globalThis.fetch;
@@ -62,7 +62,7 @@ class SyncManager {
    */
   updateConfig(cfg) {
     if (cfg.apiUrl !== undefined) {
-      this.apiUrl = String(cfg.apiUrl || 'http://localhost:8080').replace(/\/+$/, '');
+      this.apiUrl = String(cfg.apiUrl || 'https://devora-ochre-five.vercel.app').replace(/\/+$/, '');
     }
     if (cfg.syncEnabled !== undefined) {
       this.syncEnabled = Boolean(cfg.syncEnabled);
